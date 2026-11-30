@@ -348,7 +348,7 @@ func TestChannelReferencesAreValidated(t *testing.T) {
 	for reference, message := range map[string]string{
 		"":                        "Invalid channel reference. Must not be empty.",
 		"bad ref!":                "Invalid channel reference. Must contain only ASCII letters, digits, hyphens (-) or underscores (_).",
-		strings.Repeat("a", 256):  "Invalid channel reference. Must be at most 255 characters.",
+		strings.Repeat("a", 129):  "Invalid channel reference. Must be at most 128 characters.",
 		"room-\xed\xa0\x80":       "Invalid channel reference. Must contain only ASCII letters, digits, hyphens (-) or underscores (_).",
 		"room/../../other-secret": "Invalid channel reference. Must contain only ASCII letters, digits, hyphens (-) or underscores (_).",
 	} {
@@ -356,8 +356,8 @@ func TestChannelReferencesAreValidated(t *testing.T) {
 		assertConfigurationError(t, err, message)
 	}
 
-	if _, err := client.Channel(strings.Repeat("a", 255) + ""); err != nil {
-		t.Fatalf("255 characters refused: %v", err)
+	if _, err := client.Channel(strings.Repeat("a", 128) + ""); err != nil {
+		t.Fatalf("128 characters refused: %v", err)
 	}
 } // end function TestChannelReferencesAreValidated
 

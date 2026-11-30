@@ -106,7 +106,7 @@ const (
 	defaultSegmentID = "default"
 
 	// The longest channel reference the server accepts.
-	maximumChannelReferenceLength = 255
+	maximumChannelReferenceLength = 128
 
 	// The command a presence query error names as its sub type (QUERY-01).
 	presenceListCommand = "PRES_LIST"

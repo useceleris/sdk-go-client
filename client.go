@@ -164,7 +164,7 @@ func validTimeout(timeout time.Duration) bool {
 
 // Channel returns a handle for the channel with the given reference. It does
 // no network work; each call returns a new channel with its own connection.
-// It fails with [ErrConfiguration] unless the reference is 1 to 255 ASCII
+// It fails with [ErrConfiguration] unless the reference is 1 to 128 ASCII
 // letters, digits, hyphens or underscores.
 func (client *Client) Channel(reference string) (*Channel, error) {
 	if rule := channelReferenceRule(reference); rule != "" {

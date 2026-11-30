@@ -36,7 +36,7 @@ func channelReferenceRule(reference string) string {
 	}
 
 	if len(reference) > maximumChannelReferenceLength {
-		return "Must be at most 255 characters"
+		return "Must be at most 128 characters"
 	}
 
 	for index := range len(reference) {

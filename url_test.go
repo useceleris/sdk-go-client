@@ -42,7 +42,7 @@ func TestLoopbackNeedsTheExplicitOptIn(t *testing.T) {
 } // end function TestLoopbackNeedsTheExplicitOptIn
 
 func TestCredentialURLsKeepThePathAndEncodeValuesOnce(t *testing.T) {
-	reference := strings.Repeat("a", 255)
+	reference := strings.Repeat("a", 128)
 
 	for _, base := range []string{"wss://example.test", "wss://example.test/", "wss://example.test/prefix///"} {
 		original, err := validateBaseURL(base, false)

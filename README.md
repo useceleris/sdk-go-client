@@ -120,7 +120,7 @@ channel.Events().OnStateChange(func(state celeris.ChannelState) {
 })
 ```
 
-A channel reference is 1 to 255 ASCII letters, digits, `-` or `_`. A segment id is any non-empty valid UTF-8 without CR or LF.
+A channel reference is 1 to 128 ASCII letters, digits, `-` or `_`. A segment id is any non-empty valid UTF-8 without CR or LF.
 
 ## Subscribing and receiving
 
