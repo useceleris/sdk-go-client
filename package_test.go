@@ -40,6 +40,7 @@ var exportedSurface = []string{
 	"const StateIdle",
 	"const StateReconnecting",
 	"field ClientOptions.AllowInsecureLoopback",
+	"field ClientOptions.AppID",
 	"field ClientOptions.BaseURL",
 	"field ClientOptions.ConnectTimeout",
 	"field ClientOptions.CredentialProvider",

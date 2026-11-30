@@ -12,6 +12,8 @@ import (
 	"time"
 )
 
+const testAppID = "app_0123456789abcdef0123456789abcdef"
+
 var testCredentials = Credentials{Payload: "payload-1", Signature: "signature-1"}
 
 // fakeSocket is an in-memory peer built on channels, so a synctest bubble sees
@@ -386,6 +388,10 @@ func newClientChannel(t *testing.T, options ClientOptions) (*Channel, *fakeServe
 
 	if options.CredentialProvider == nil {
 		options.CredentialProvider = server.provide
+	}
+
+	if options.AppID == "" {
+		options.AppID = testAppID
 	}
 
 	if options.BaseURL == "" {

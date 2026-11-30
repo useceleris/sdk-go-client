@@ -44,12 +44,13 @@ func isLoopback(host string) bool {
 
 // credentialURL is where one attempt connects. The credentials travel in its
 // query, so it must never reach an error, a log or a caller.
-func credentialURL(baseURL *url.URL, channelReference string, credentials Credentials) string {
+func credentialURL(baseURL *url.URL, appID string, channelReference string, credentials Credentials) string {
 	connection := *baseURL
-	connection.Path = strings.TrimRight(baseURL.Path, "/") + "/channel/" + channelReference
+	channelPath := "/channel/" + appID + "." + channelReference
+	connection.Path = strings.TrimRight(baseURL.Path, "/") + channelPath
 
 	if baseURL.RawPath != "" {
-		connection.RawPath = strings.TrimRight(baseURL.RawPath, "/") + "/channel/" + channelReference
+		connection.RawPath = strings.TrimRight(baseURL.RawPath, "/") + channelPath
 	}
 
 	connection.RawQuery = url.Values{

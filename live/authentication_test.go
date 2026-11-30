@@ -78,6 +78,28 @@ func TestRefusedCredentialsAreTransportFailures(t *testing.T) {
 	}
 } // end function TestRefusedCredentialsAreTransportFailures
 
+func TestAnAppIDOfAnotherAppIsATransportFailure(t *testing.T) {
+	client, err := celeris.NewClient(celeris.ClientOptions{
+		AppID: "app_00000000000000000000000000000000",
+		CredentialProvider: func(context.Context, celeris.CredentialRequest) (celeris.Credentials, error) {
+			return signCredentials(clientID(), signingSecret()), nil
+		},
+		BaseURL:               websocketURL(),
+		AllowInsecureLoopback: true,
+	})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	channel := newChannel(t, client, uniqueChannelReference("other-app"))
+	err = channel.Connect(t.Context())
+
+	if !errors.Is(err, celeris.ErrTransport) || channel.State() != celeris.StateFailed {
+		t.Fatalf("got %v, state %s", err, channel.State())
+	}
+} // end function TestAnAppIDOfAnotherAppIsATransportFailure
+
 func TestAcceptsATimestampInsideTheSixtySecondWindow(t *testing.T) {
 	connectedChannel(t, uniqueChannelReference("window"), claim{"timestamp", time.Now().Add(-30 * time.Second).UnixMilli()})
 } // end function TestAcceptsATimestampInsideTheSixtySecondWindow

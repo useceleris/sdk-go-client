@@ -5,7 +5,8 @@
 // credential endpoint, such as the server module's credential-endpoint
 // example, and never sees a signing secret. Run it with
 // CELERIS_CREDENTIAL_URL pointing at that endpoint, CELERIS_SESSION holding
-// the user's bearer token, and CELERIS_WS_URL at a local ws:// stack.
+// the user's bearer token, CELERIS_APP_ID with the id of your app, and
+// CELERIS_WS_URL at a local ws:// stack.
 package main
 
 import (
@@ -71,6 +72,7 @@ func main() {
 
 func run(ctx context.Context) error {
 	client, err := celeris.NewClient(celeris.ClientOptions{
+		AppID:              os.Getenv("CELERIS_APP_ID"),
 		CredentialProvider: fetchCredentials,
 		BaseURL:            os.Getenv("CELERIS_WS_URL"),
 		// A local ws:// stack; production uses the built-in wss:// endpoint.

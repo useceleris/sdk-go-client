@@ -392,14 +392,14 @@ func (channel *Channel) openSocket(ctx context.Context, request CredentialReques
 		return nil, err
 	}
 
-	connectionSocket, err := channel.client.dial(ctx, credentialURL(channel.client.baseURL, channel.reference, result.credentials))
+	connectionSocket, err := channel.client.dial(ctx, credentialURL(channel.client.baseURL, channel.client.appID, channel.reference, result.credentials))
 
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, attemptError(ctx, timeout)
 		}
 
-		return nil, newError(ErrTransport, "WebSocket handshake failed: the server refused the connection or could not be reached. Check the base URL, the credentials and the channel reference.")
+		return nil, newError(ErrTransport, "WebSocket handshake failed: the server refused the connection or could not be reached. Check the base URL, the app id, the credentials and the channel reference.")
 	}
 
 	return connectionSocket, nil

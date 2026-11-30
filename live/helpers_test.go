@@ -150,6 +150,10 @@ func clientID() string {
 	return os.Getenv("CELERIS_CLIENT_ID")
 } // end function clientID
 
+func appID() string {
+	return os.Getenv("CELERIS_APP_ID")
+} // end function appID
+
 func signingSecret() string {
 	return os.Getenv("CELERIS_SIGNING_SECRET")
 } // end function signingSecret
@@ -181,6 +185,7 @@ func clientWith(t *testing.T, baseURL string, provide celeris.CredentialProvider
 	t.Helper()
 
 	client, err := celeris.NewClient(celeris.ClientOptions{
+		AppID:                 appID(),
 		CredentialProvider:    provide,
 		BaseURL:               baseURL,
 		AllowInsecureLoopback: true,

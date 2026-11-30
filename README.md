@@ -18,7 +18,10 @@ Go 1.27 or newer. The package name is `celeris`, and its only dependency is `git
 ## Quickstart
 
 ```go
-client, err := celeris.NewClient(celeris.ClientOptions{CredentialProvider: fetchCredentials})
+client, err := celeris.NewClient(celeris.ClientOptions{
+	AppID:              "app_0123456789abcdef0123456789abcdef",
+	CredentialProvider: fetchCredentials,
+})
 
 if err != nil {
 	log.Fatal(err)
@@ -56,6 +59,8 @@ if err := chat.Publish(ctx, celeris.TextPayload("hello")); err != nil {
 	log.Fatal(err)
 }
 ```
+
+`AppID` is the public id of your app: `app_` and 32 lowercase hexadecimal characters, as the dashboard shows it. It is required, and `NewClient` refuses a value of more than 64 characters or one with a character other than an ASCII letter, a digit or `_`. It is the same for all the API keys of an app.
 
 [examples/quickstart](examples/quickstart/main.go) is the same flow as a complete program, with presence.
 
@@ -377,6 +382,7 @@ The production endpoint is built in. Set `BaseURL` only for a local stack or ano
 
 ```go
 client, err := celeris.NewClient(celeris.ClientOptions{
+	AppID:              os.Getenv("CELERIS_APP_ID"),
 	CredentialProvider: fetchCredentials,
 	BaseURL:            os.Getenv("CELERIS_WS_URL"),
 	// A local ws:// stack; production uses the built-in wss:// endpoint.
@@ -398,7 +404,7 @@ Releases follow semantic versioning. Before v1.0.0, a minor release may change t
 
 ## Development
 
-`make check` runs formatting, `go vet`, golangci-lint, govulncheck, module tidiness, and the unit suites under the race detector, including the package checks: pinned exports, no signing facility reachable, nothing printed, and every snippet in this README compiled. `make live` runs the acceptance suites against a real Celeris stack; they read `CELERIS_WS_URL`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment. `make fuzz` fuzzes the decoder for a minute.
+`make check` runs formatting, `go vet`, golangci-lint, govulncheck, module tidiness, and the unit suites under the race detector, including the package checks: pinned exports, no signing facility reachable, nothing printed, and every snippet in this README compiled. `make live` runs the acceptance suites against a real Celeris stack; they read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment. `make fuzz` fuzzes the decoder for a minute.
 
 Read [CONVENTIONS.md](CONVENTIONS.md) before contributing, and [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 

@@ -51,13 +51,13 @@ func TestCredentialURLsKeepThePathAndEncodeValuesOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		result, err := url.Parse(credentialURL(original, reference, Credentials{Payload: "+/%=&識", Signature: "%2B"}))
+		result, err := url.Parse(credentialURL(original, testAppID, reference, Credentials{Payload: "+/%=&識", Signature: "%2B"}))
 
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		if want := strings.TrimRight(original.Path, "/") + "/channel/" + reference; result.Path != want {
+		if want := strings.TrimRight(original.Path, "/") + "/channel/" + testAppID + "." + reference; result.Path != want {
 			t.Errorf("%s: path %q, want %q", base, result.Path, want)
 		}
 
@@ -78,9 +78,35 @@ func TestCredentialURLsKeepAnEncodedBasePath(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got := credentialURL(original, "room", Credentials{Payload: "p", Signature: "s"})
+	got := credentialURL(original, testAppID, "room", Credentials{Payload: "p", Signature: "s"})
 
-	if !strings.HasPrefix(got, "wss://example.test/a%2Fb/channel/room?") {
+	if !strings.HasPrefix(got, "wss://example.test/a%2Fb/channel/"+testAppID+".room?") {
 		t.Fatalf("url %q", got)
 	}
 } // end function TestCredentialURLsKeepAnEncodedBasePath
+
+func TestCredentialURLsKeepTheSeparatorLiteralUnderAPathPrefix(t *testing.T) {
+	for _, base := range []string{"wss://example.test", "wss://example.test/prefix/", "wss://example.test/a%2Fb/"} {
+		original, err := validateBaseURL(base, false)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		got := credentialURL(original, testAppID, "room-1", Credentials{Payload: "p", Signature: "s"})
+
+		if !strings.Contains(got, "/channel/"+testAppID+".room-1?") || strings.Contains(strings.ToLower(got), "%2e") {
+			t.Errorf("%s: url %q", base, got)
+		}
+
+		parsed, err := url.Parse(got)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !strings.HasSuffix(parsed.EscapedPath(), "/channel/"+testAppID+".room-1") {
+			t.Errorf("%s: escaped path %q", base, parsed.EscapedPath())
+		}
+	}
+} // end function TestCredentialURLsKeepTheSeparatorLiteralUnderAPathPrefix

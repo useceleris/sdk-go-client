@@ -19,7 +19,10 @@ func fetchCredentials(context.Context, celeris.CredentialRequest) (celeris.Crede
 } // end function fetchCredentials
 
 func Example() {
-	client, err := celeris.NewClient(celeris.ClientOptions{CredentialProvider: fetchCredentials})
+	client, err := celeris.NewClient(celeris.ClientOptions{
+		AppID:              "app_0123456789abcdef0123456789abcdef",
+		CredentialProvider: fetchCredentials,
+	})
 
 	if err != nil {
 		log.Fatal(err)

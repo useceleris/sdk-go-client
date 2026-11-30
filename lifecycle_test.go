@@ -225,7 +225,7 @@ func TestInitialCredentialRequestCarriesNoOutage(t *testing.T) {
 			t.Fatalf("requests %+v, want %+v", got, want)
 		}
 
-		if !strings.HasPrefix(socket.url, "wss://example.test/channel/room-1?payload=payload-1&signature=signature-1") {
+		if !strings.HasPrefix(socket.url, "wss://example.test/channel/"+testAppID+".room-1?payload=payload-1&signature=signature-1") {
 			t.Fatalf("url %q", socket.url)
 		}
 
@@ -339,7 +339,7 @@ func TestNilListenersAreRefused(t *testing.T) {
 } // end function TestNilListenersAreRefused
 
 func TestChannelReferencesAreValidated(t *testing.T) {
-	client, err := NewClient(ClientOptions{CredentialProvider: (&fakeServer{}).provide})
+	client, err := NewClient(ClientOptions{AppID: testAppID, CredentialProvider: (&fakeServer{}).provide})
 
 	if err != nil {
 		t.Fatal(err)

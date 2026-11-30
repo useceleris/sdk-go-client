@@ -15,6 +15,7 @@ import (
 func channelWith(t *testing.T, baseURL, reference string, options celeris.ClientOptions, claims ...claim) *celeris.Channel {
 	t.Helper()
 
+	options.AppID = appID()
 	options.BaseURL = baseURL
 	options.AllowInsecureLoopback = true
 	options.CredentialProvider = func(context.Context, celeris.CredentialRequest) (celeris.Credentials, error) {
