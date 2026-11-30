@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/hmac"
-	"crypto/sha512"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -137,7 +137,7 @@ func signCredentials(clientID, signingSecret string, claims ...claim) celeris.Cr
 // cannot express: malformed JSON, or missing or wrongly typed fields.
 func signRawPayload(clientID, signingSecret, payloadText string) celeris.Credentials {
 	payload := base64.StdEncoding.EncodeToString([]byte(payloadText))
-	digest := hmac.New(sha512.New, []byte(signingSecret))
+	digest := hmac.New(sha256.New, []byte(signingSecret))
 	digest.Write([]byte(payload))
 
 	return celeris.Credentials{
