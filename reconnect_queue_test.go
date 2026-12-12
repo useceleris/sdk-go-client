@@ -34,7 +34,7 @@ func reconnectNow(t *testing.T, channel *Channel, server *fakeServer) *fakeSocke
 	t.Helper()
 
 	server.set(func(server *fakeServer) { server.blockDials = false })
-	synctest.Sleep(15 * time.Second)
+	sleepAndWait(15 * time.Second)
 
 	if channel.State() != StateConnected {
 		t.Fatalf("state %s", channel.State())
@@ -68,7 +68,7 @@ func TestPublishWhileReconnectingIsSentAfterTheReconnect(t *testing.T) {
 		channel, server, socket := connectTestChannel(t)
 		dropUnreachable(t, channel, server, socket)
 		pending := publishAsync(t, segment(t, channel, "chat"), "m-1", "x")
-		synctest.Sleep(14 * time.Second)
+		sleepAndWait(14 * time.Second)
 		assertPending(t, pending)
 
 		next := reconnectNow(t, channel, server)
@@ -226,7 +226,7 @@ func TestFailedReconnectAttemptKeepsTheQueue(t *testing.T) {
 		synctest.Wait()
 
 		pending := publishAsync(t, channel.DefaultSegment(), "m-1", "x")
-		synctest.Sleep(250 * time.Millisecond)
+		sleepAndWait(250 * time.Millisecond)
 
 		// The connect, then the failed attempt.
 		if got := len(server.credentialRequests()); got != 2 || channel.State() != StateReconnecting {
@@ -234,7 +234,7 @@ func TestFailedReconnectAttemptKeepsTheQueue(t *testing.T) {
 		}
 
 		assertPending(t, pending)
-		synctest.Sleep(500 * time.Millisecond)
+		sleepAndWait(500 * time.Millisecond)
 
 		if channel.State() != StateConnected {
 			t.Fatalf("state %s", channel.State())
@@ -261,7 +261,7 @@ func TestQueuedPublishesFailWithTheTerminalError(t *testing.T) {
 		synctest.Wait()
 
 		second := publishAsync(t, lobby, "m-2", "x")
-		synctest.Sleep(250 * time.Millisecond)
+		sleepAndWait(250 * time.Millisecond)
 
 		if channel.State() != StateFailed {
 			t.Fatalf("state %s", channel.State())

@@ -13,7 +13,7 @@ Realtime client for Celeris channels: connection lifecycle with automatic recove
 go get github.com/useceleris/sdk-go-client
 ```
 
-Go 1.27 or newer. The package name is `celeris`, and its only dependency is `github.com/coder/websocket`.
+Go 1.25 or newer. The package name is `celeris`, and its only dependency is `github.com/coder/websocket`.
 
 ## Quickstart
 
@@ -315,7 +315,9 @@ A refused handshake is `ErrTransport`: the SDK never reports an authentication f
 
 ```go
 channel.Events().OnError(func(err error) {
-	if serverError, ok := errors.AsType[*celeris.ServerError](err); ok {
+	var serverError *celeris.ServerError
+
+	if errors.As(err, &serverError) {
 		fmt.Println("server:", serverError.Type, serverError.SubType, serverError.Resource)
 
 		return

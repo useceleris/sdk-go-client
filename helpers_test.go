@@ -441,6 +441,13 @@ func connectClientChannel(t *testing.T, options ClientOptions) (*Channel, *fakeS
 	return channel, server, server.socket(-1)
 } // end function connectClientChannel
 
+// sleepAndWait advances the bubble's clock by duration, then waits until every
+// other goroutine in the bubble is durably blocked.
+func sleepAndWait(duration time.Duration) {
+	time.Sleep(duration)
+	synctest.Wait()
+} // end function sleepAndWait
+
 // expectConnectTimeout starts a connect whose credentials never arrive and
 // checks that it is still pending just before timeout and fails with
 // ErrTimeout at it. It returns that error.
@@ -454,7 +461,7 @@ func expectConnectTimeout(t *testing.T, channel *Channel, server *fakeServer, ti
 
 	go func() { result <- channel.Connect(t.Context()) }()
 
-	synctest.Sleep(timeout - time.Millisecond)
+	sleepAndWait(timeout - time.Millisecond)
 
 	select {
 	case err := <-result:
@@ -462,7 +469,7 @@ func expectConnectTimeout(t *testing.T, channel *Channel, server *fakeServer, ti
 	default:
 	}
 
-	synctest.Sleep(time.Millisecond)
+	sleepAndWait(time.Millisecond)
 
 	var err error
 
@@ -492,13 +499,13 @@ func expectReconnectTimeout(t *testing.T, server *fakeServer, timeout time.Durat
 		t.Fatal("no reconnect attempt started")
 	}
 
-	synctest.Sleep(timeout - time.Millisecond)
+	sleepAndWait(timeout - time.Millisecond)
 
 	if len(server.credentialRequests()) != before+1 {
 		t.Fatalf("reconnect attempt ended before %v", timeout)
 	}
 
-	synctest.Sleep(time.Millisecond)
+	sleepAndWait(time.Millisecond)
 
 	if len(server.credentialRequests()) != before+2 {
 		t.Fatalf("reconnect attempt still pending at %v", timeout)
@@ -512,7 +519,7 @@ func expectPresenceTimeout(t *testing.T, channel *Channel, timeout time.Duration
 	t.Helper()
 
 	pending := queryAsync(t.Context(), segment(t, channel, "chat"), 1, 25)
-	synctest.Sleep(timeout - time.Millisecond)
+	sleepAndWait(timeout - time.Millisecond)
 
 	select {
 	case outcome := <-pending:
@@ -520,7 +527,7 @@ func expectPresenceTimeout(t *testing.T, channel *Channel, timeout time.Duration
 	default:
 	}
 
-	synctest.Sleep(time.Millisecond)
+	sleepAndWait(time.Millisecond)
 
 	var outcome queryOutcome
 

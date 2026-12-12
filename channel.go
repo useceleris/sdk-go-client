@@ -332,7 +332,7 @@ func (channel *Channel) establishConnection(parent context.Context, generation u
 
 	if reconnect != nil {
 		recovery := RecoveryEvent{RetryIndex: retryIndex, PossibleGaps: true, PossibleDuplicates: true}
-		channel.queueEvent(&channel.recoveryListeners, func(listener func(RecoveryEvent)) { listener(recovery) }, true)
+		queueEvent(channel, &channel.recoveryListeners, func(listener func(RecoveryEvent)) { listener(recovery) }, true)
 	}
 
 	go connection.writeLoop()

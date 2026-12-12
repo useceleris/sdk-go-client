@@ -250,7 +250,7 @@ func TestPresenceTimeoutLeavesTheConnectionAndDropsTheLateReply(t *testing.T) {
 		states := recordStates(channel)
 		pending := queryAsync(t.Context(), segment(t, channel, "chat"), 1, 25)
 
-		synctest.Sleep(10*time.Second - time.Millisecond)
+		sleepAndWait(10*time.Second - time.Millisecond)
 
 		select {
 		case <-pending:
@@ -258,7 +258,7 @@ func TestPresenceTimeoutLeavesTheConnectionAndDropsTheLateReply(t *testing.T) {
 		default:
 		}
 
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 		assertCode(t, (<-pending).err, ErrTimeout)
 
 		// A late reply carries its own query's request id, so it cannot be
@@ -441,7 +441,7 @@ func TestPresenceQueryInsideAListenerTimesOut(t *testing.T) {
 		socket.receive("@SERVER_MSG\n:1\n$0\n\n")
 		synctest.Wait()
 		socket.receive(presenceResponseFrame(response("1")))
-		synctest.Sleep(10 * time.Second)
+		sleepAndWait(10 * time.Second)
 
 		if got := outcomes.all(); len(got) != 1 {
 			t.Fatalf("outcomes %v", got)

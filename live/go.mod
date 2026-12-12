@@ -2,7 +2,7 @@
 // so the test-only signer they need is not part of the client module.
 module github.com/useceleris/sdk-go-client/live
 
-go 1.27.0
+go 1.25.0
 
 require github.com/useceleris/sdk-go-client v0.0.0-00010101000000-000000000000
 

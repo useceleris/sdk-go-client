@@ -119,7 +119,7 @@ func (channel *Channel) routeEntry(message serverMessage) {
 		channel.deliver(message)
 	case noticeMessage:
 		notice := ServerNotice{Timestamp: message.timestamp, Payload: message.payload}
-		channel.queueEvent(&channel.noticeListeners, func(listener func(ServerNotice)) { listener(notice) }, true)
+		queueEvent(channel, &channel.noticeListeners, func(listener func(ServerNotice)) { listener(notice) }, true)
 	case presenceNotifyMessage:
 		channel.deliverPresence(message)
 	case presenceListMessage:
@@ -158,13 +158,13 @@ func (channel *Channel) deliver(message deliveryMessage) {
 
 	// The segment's listeners first, then the channel's (MSG-02).
 	if listeners := channel.messageListeners[message.segmentID]; listeners != nil {
-		channel.queueEvent(listeners, invoke, true)
+		queueEvent(channel, listeners, invoke, true)
 	}
 
 	// Queued even with no channel listeners: a listener set is snapshotted
 	// when its event's turn comes, so a channel listener a segment listener
 	// registers mid-delivery still receives this message, as in the reference.
-	channel.queueEvent(&channel.channelMessageListeners, invoke, true)
+	queueEvent(channel, &channel.channelMessageListeners, invoke, true)
 } // end method deliver
 
 func (channel *Channel) deliverPresence(message presenceNotifyMessage) {
@@ -182,7 +182,7 @@ func (channel *Channel) deliverPresence(message presenceNotifyMessage) {
 		Timestamp:      message.timestamp,
 	}
 
-	channel.queueEvent(listeners, func(listener func(PresenceEvent)) { listener(event) }, true)
+	queueEvent(channel, listeners, func(listener func(PresenceEvent)) { listener(event) }, true)
 } // end method deliverPresence
 
 // receiveServerError reports an error frame once, every field as sent, and

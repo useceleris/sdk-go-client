@@ -46,7 +46,7 @@ func (segment *Segment) OnMessage(listener func(payload []byte, metadata Message
 	channel.mutex.Lock()
 	defer channel.mutex.Unlock()
 
-	return channel.addListenerLocked(listenersOf(channel.messageListeners, segment.id), listener)
+	return addListenerLocked(channel, listenersOf(channel.messageListeners, segment.id), listener)
 } // end method OnMessage
 
 // OnPresence registers a listener for joins and leaves. Events arrive only
@@ -59,7 +59,7 @@ func (segment *Segment) OnPresence(listener func(PresenceEvent)) (remove func())
 	channel.mutex.Lock()
 	defer channel.mutex.Unlock()
 
-	return channel.addListenerLocked(listenersOf(channel.presenceListeners, segment.id), listener)
+	return addListenerLocked(channel, listenersOf(channel.presenceListeners, segment.id), listener)
 } // end method OnPresence
 
 // Publish sends payload to the segment with a generated message id. It

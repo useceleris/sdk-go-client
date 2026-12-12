@@ -375,7 +375,8 @@ func nextError(t *testing.T, channel *celeris.Channel, predicate func(error) boo
 
 func serverErrorOfType(errorType celeris.ServerErrorType) func(error) bool {
 	return func(err error) bool {
-		serverError, ok := errors.AsType[*celeris.ServerError](err)
+		var serverError *celeris.ServerError
+		ok := errors.As(err, &serverError)
 
 		return ok && serverError.Type == errorType
 	}

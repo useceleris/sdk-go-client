@@ -152,13 +152,13 @@ func expectRefusedAttemptAfter(t *testing.T, server *fakeServer, delay time.Dura
 	t.Helper()
 
 	before := len(server.credentialRequests())
-	synctest.Sleep(delay - time.Millisecond)
+	sleepAndWait(delay - time.Millisecond)
 
 	if len(server.credentialRequests()) != before {
 		t.Fatalf("attempt before %v", delay)
 	}
 
-	synctest.Sleep(time.Millisecond)
+	sleepAndWait(time.Millisecond)
 
 	if len(server.credentialRequests()) != before+1 {
 		t.Fatalf("no attempt after %v", delay)
@@ -210,7 +210,7 @@ func TestMaximumReconnectAttemptsEndsRecoveryAfterThatManyFailures(t *testing.T)
 				}
 
 				assertStates(t, states, StateReconnecting, StateFailed)
-				synctest.Sleep(time.Hour)
+				sleepAndWait(time.Hour)
 
 				if got := countReconnectRequests(server); got != test.failures {
 					t.Fatalf("%d reconnect requests, want %d", got, test.failures)
@@ -264,7 +264,7 @@ func TestRetryBudgetResetAppliesToTheConfiguredMaximum(t *testing.T) {
 					t.Fatalf("state %s after recovery", channel.State())
 				}
 
-				synctest.Sleep(test.connected)
+				sleepAndWait(test.connected)
 				server.set(func(server *fakeServer) { server.failDials = 1000 })
 				socket.drop()
 				synctest.Wait()

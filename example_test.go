@@ -105,7 +105,9 @@ func ExampleChannelEventHandler_OnError() {
 	var channel *celeris.Channel // from client.Channel("room-42")
 
 	channel.Events().OnError(func(err error) {
-		if serverError, ok := errors.AsType[*celeris.ServerError](err); ok {
+		var serverError *celeris.ServerError
+
+		if errors.As(err, &serverError) {
 			fmt.Println("server:", serverError.Type, serverError.SubType, serverError.Resource)
 
 			return
@@ -259,7 +261,9 @@ func ExampleChannelEventHandler_OnRecovery() {
 // Match the SDK's own failures by code, and the server's by type.
 func ExampleErrorCode() {
 	describe := func(err error) string {
-		if serverError, ok := errors.AsType[*celeris.ServerError](err); ok && serverError.Type == celeris.MessageSizeLimitError {
+		var serverError *celeris.ServerError
+
+		if errors.As(err, &serverError) && serverError.Type == celeris.MessageSizeLimitError {
 			return "shrink the payload"
 		}
 
