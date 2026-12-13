@@ -15,3 +15,9 @@ The protocol contract, the decisions this package's API traces to, and the evide
 - Reject ill-formed text (invalid UTF-8) before encoding; preserve valid Unicode without normalization.
 - Run `make check` before completion and record the actual results; CI repeats it on Go 1.27. It runs `gofmt`, `go vet`, golangci-lint (with `wsl_v5` for the blank line after every block), `govulncheck`, the module tidiness checks and the unit suites, whose `layout_test.go` enforces the rest of the layout rule and the end-of-block markers (CONVENTIONS.md, Layout); vet and lint cover the live suites too. `make live` needs the `.env` realtime and never runs by default. Do not tag or publish.
 - Generated message ids name the SDK version (ID-01). Go modules carry no version, so `sdkVersion` in `constants.go` must equal the next release tag without its `v`; set it in the change that prepares the tag.
+
+## Agent models
+
+- Claude Fable 5.2 is responsible for a feature: it plans, makes the decisions, reviews the work of the other agents and judges the result.
+- Claude Opus 5.5 and Claude Sonnet 5.5 do the exploration and the implementation that Fable 5.2 gives them.
+- If Fable 5.2 is not available, Claude Opus 5.5 takes its role.

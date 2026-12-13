@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 type segmentPermission struct {
@@ -31,7 +31,8 @@ func awaitDenial(t *testing.T, channel *celeris.Channel, subType, segmentID stri
 	t.Helper()
 
 	wait := awaitEvent(t, channel.Events().OnError, func(err error) bool {
-		denial, ok := errors.AsType[*celeris.ServerError](err)
+		var denial *celeris.ServerError
+		ok := errors.As(err, &denial)
 
 		return ok && denial.Type == celeris.PermissionDeniedError && denial.SubType == subType && denial.Resource == segmentID
 	}, "a "+subType+" denial for "+segmentID, 15*time.Second)
@@ -119,7 +120,9 @@ func TestRefusesPresenceOnASegmentWithoutReadAccess(t *testing.T) {
 
 	_, err := segment(t, limited, "writeonly").PresenceList(t.Context(), 1, 10)
 
-	if rejection, ok := errors.AsType[*celeris.ServerError](err); !ok || rejection.Type != celeris.PermissionDeniedError || rejection.SubType != "PRES_LIST" {
+	var rejection *celeris.ServerError
+
+	if !errors.As(err, &rejection) || rejection.Type != celeris.PermissionDeniedError || rejection.SubType != "PRES_LIST" {
 		t.Fatalf("got %v", err)
 	}
 

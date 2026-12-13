@@ -35,7 +35,7 @@ func TestCloseFromAListenerDuringCloseReturns(t *testing.T) {
 			close(done)
 		}()
 
-		synctest.Sleep(30 * time.Second)
+		sleepAndWait(30 * time.Second)
 
 		select {
 		case <-done:
@@ -67,7 +67,7 @@ func TestBacklogWrittenDuringThePauseIsNotANewEpisode(t *testing.T) {
 
 			receiveAll(socket, rateLimitFrame())
 			socket.clearCommands()
-			synctest.Sleep(time.Second)
+			sleepAndWait(time.Second)
 
 			if len(socket.commands()) == 0 {
 				t.Fatalf("burst %d treated as a used-up quota", burst+1)
@@ -198,7 +198,7 @@ func TestPublishTakenBackFromTheWriterIsNeverResent(t *testing.T) {
 		}
 
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 
 		if got := socket.commands(); !reflect.DeepEqual(got, []string{publishFrame("chat", "m-1", "x"), publishFrame("chat", "m-1", "x")}) {
 			t.Fatalf("commands %q", got)
@@ -232,7 +232,7 @@ func TestCancelTakesBackEveryCopyARateLimitLeft(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, socket, publishFrame("chat", "m-0", "x"), publishFrame("chat", "m-0", "x"))
 	})
 } // end function TestCancelTakesBackEveryCopyARateLimitLeft
@@ -255,7 +255,7 @@ func TestDeliveryUnknownPublishIsNeverResent(t *testing.T) {
 		release()
 		synctest.Wait()
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, socket, publishFrame("chat", "m-1", "x"))
 	})
 } // end function TestDeliveryUnknownPublishIsNeverResent

@@ -115,7 +115,8 @@ func TestEncodingCopiesThePayload(t *testing.T) {
 func TestEncodingNamesTheFieldWithoutTheInput(t *testing.T) {
 	_, err := encodePublish("synthetic-secret\n", "", nil)
 
-	sdkError, ok := errors.AsType[*Error](err)
+	var sdkError *Error
+	ok := errors.As(err, &sdkError)
 
 	if !ok || sdkError.Code != ErrConfiguration {
 		t.Fatalf("got %v, want a configuration error", err)

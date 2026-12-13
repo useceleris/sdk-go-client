@@ -128,7 +128,7 @@ func TestPublishFailsWhileNoRecoveryIsInProgress(t *testing.T) {
 		synctest.Wait()
 		assertCode(t, lobby.Publish(t.Context(), []byte("during connect")), ErrNotConnected)
 
-		synctest.Sleep(15 * time.Second)
+		sleepAndWait(15 * time.Second)
 		assertCode(t, <-connecting, ErrTimeout)
 
 		if channel.State() != StateFailed {
@@ -734,7 +734,8 @@ func TestMalformedServerErrorTextStillSurfaces(t *testing.T) {
 			t.Fatalf("errors %v", got)
 		}
 
-		serverError, ok := errors.AsType[*ServerError](got[0])
+		var serverError *ServerError
+		ok := errors.As(got[0], &serverError)
 
 		if !ok || serverError.Type != SendError || !strings.HasPrefix(serverError.Message, "bad ") {
 			t.Fatalf("errors %v", got)

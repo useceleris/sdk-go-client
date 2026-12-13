@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // lifecycleSetup is a channel behind a fresh dropping proxy that records its
@@ -29,6 +29,7 @@ func proxiedChannel(t *testing.T, label string, options celeris.ClientOptions) *
 	t.Helper()
 
 	setup := &lifecycleSetup{proxy: newDroppingProxy(t)}
+	options.AppID = appID()
 	options.BaseURL = setup.proxy.url()
 	options.AllowInsecureLoopback = true
 	options.CredentialProvider = func(_ context.Context, request celeris.CredentialRequest) (celeris.Credentials, error) {
@@ -149,6 +150,7 @@ func TestFailsAConnectAtItsConnectTimeoutWhenTheServerNeverAnswers(t *testing.T)
 
 func TestTimesOutAtA1msConnectTimeoutAgainstTheRealServer(t *testing.T) {
 	client, err := celeris.NewClient(celeris.ClientOptions{
+		AppID: appID(),
 		CredentialProvider: func(context.Context, celeris.CredentialRequest) (celeris.Credentials, error) {
 			return signCredentials(clientID(), signingSecret()), nil
 		},

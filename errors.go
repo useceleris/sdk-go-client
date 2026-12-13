@@ -107,7 +107,7 @@ const (
 // (ERR-01). The server keeps the connection open after sending one.
 //
 // It has no [ErrorCode]: it is shaped differently from the SDK's own errors,
-// so match it with [errors.AsType] and inspect Type.
+// so match it with [errors.As] and inspect Type.
 type ServerError struct {
 	Type ServerErrorType
 

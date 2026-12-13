@@ -71,7 +71,8 @@ func FuzzDecode(f *testing.F) {
 			return
 		}
 
-		sdkError, ok := errors.AsType[*Error](err)
+		var sdkError *Error
+		ok := errors.As(err, &sdkError)
 
 		if !ok || sdkError.Code != ErrProtocol {
 			t.Fatalf("got %v, want a protocol error", err)

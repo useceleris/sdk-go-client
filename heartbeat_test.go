@@ -29,17 +29,17 @@ func assertPings(t *testing.T, socket *fakeSocket, start time.Time, want ...time
 
 // sleepUntil advances the bubble's clock to offset after start.
 func sleepUntil(start time.Time, offset time.Duration) {
-	synctest.Sleep(time.Until(start.Add(offset)))
+	sleepAndWait(time.Until(start.Add(offset)))
 } // end function sleepUntil
 
 func TestConnectedChannelPingsEveryTwentySecondsWhileIdle(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		_, _, socket := connectTestChannel(t)
 		connectedAt := time.Now()
-		synctest.Sleep(heartbeatInterval - time.Millisecond)
+		sleepAndWait(heartbeatInterval - time.Millisecond)
 		assertPings(t, socket, connectedAt)
 
-		synctest.Sleep(time.Millisecond + 2*heartbeatInterval)
+		sleepAndWait(time.Millisecond + 2*heartbeatInterval)
 		assertPings(t, socket, connectedAt, 20*time.Second, 40*time.Second, 60*time.Second)
 	})
 } // end function TestConnectedChannelPingsEveryTwentySecondsWhileIdle
@@ -164,15 +164,15 @@ func TestNoHeartbeatOutlivesItsSocket(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		channel, server, dropped := connectTestChannel(t)
 		connectedAt := time.Now()
-		synctest.Sleep(heartbeatInterval)
+		sleepAndWait(heartbeatInterval)
 		dropped.drop()
 		synctest.Wait()
 
 		replacement := server.socket(-1)
 		reconnectedAt := time.Now()
-		synctest.Sleep(2 * heartbeatInterval)
+		sleepAndWait(2 * heartbeatInterval)
 		channel.Close()
-		synctest.Sleep(3 * heartbeatInterval)
+		sleepAndWait(3 * heartbeatInterval)
 
 		assertPings(t, dropped, connectedAt, 20*time.Second)
 		assertPings(t, replacement, reconnectedAt, 20*time.Second, 40*time.Second)

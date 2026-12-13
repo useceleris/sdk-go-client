@@ -29,6 +29,25 @@ func identifierRule(identifier string) string {
 	return ""
 } // end function identifierRule
 
+// appIDRule returns the rule an app id breaks, or "".
+func appIDRule(appID string) string {
+	if appID == "" {
+		return "Must not be empty"
+	}
+
+	for index := range len(appID) {
+		character := appID[index]
+		letter := character >= 'a' && character <= 'z' || character >= 'A' && character <= 'Z'
+		digit := character >= '0' && character <= '9'
+
+		if !letter && !digit && character != '_' {
+			return "Must contain only ASCII letters, digits or underscores (_)"
+		}
+	}
+
+	return ""
+} // end function appIDRule
+
 // channelReferenceRule returns the rule a channel reference breaks, or "".
 func channelReferenceRule(reference string) string {
 	if reference == "" {
@@ -36,7 +55,7 @@ func channelReferenceRule(reference string) string {
 	}
 
 	if len(reference) > maximumChannelReferenceLength {
-		return "Must be at most 255 characters"
+		return "Must be at most 128 characters"
 	}
 
 	for index := range len(reference) {

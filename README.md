@@ -1,6 +1,6 @@
 # Celeris Go client
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/useceleris/sdk-go-client.svg)](https://pkg.go.dev/github.com/useceleris/sdk-go-client)
+[![Go Reference](https://pkg.go.dev/badge/github.com/useceleris/sdk-go-client/v2.svg)](https://pkg.go.dev/github.com/useceleris/sdk-go-client/v2)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 Realtime client for Celeris channels: connection lifecycle with automatic recovery, segment messaging, and presence.
@@ -10,15 +10,18 @@ Realtime client for Celeris channels: connection lifecycle with automatic recove
 ## Install
 
 ```sh
-go get github.com/useceleris/sdk-go-client
+go get github.com/useceleris/sdk-go-client/v2
 ```
 
-Go 1.27 or newer. The package name is `celeris`, and its only dependency is `github.com/coder/websocket`.
+Go 1.25 or newer. The package name is `celeris`, and its only dependency is `github.com/coder/websocket`.
 
 ## Quickstart
 
 ```go
-client, err := celeris.NewClient(celeris.ClientOptions{CredentialProvider: fetchCredentials})
+client, err := celeris.NewClient(celeris.ClientOptions{
+	AppID:              "app_0123456789abcdef0123456789abcdef",
+	CredentialProvider: fetchCredentials,
+})
 
 if err != nil {
 	log.Fatal(err)
@@ -56,6 +59,8 @@ if err := chat.Publish(ctx, celeris.TextPayload("hello")); err != nil {
 	log.Fatal(err)
 }
 ```
+
+`AppID` is the public id of your app: `app_` and 32 lowercase hexadecimal characters, as the dashboard shows it. It is required, and `NewClient` refuses a value of more than 64 characters or one with a character other than an ASCII letter, a digit or `_`. It is the same for all the API keys of an app.
 
 [examples/quickstart](examples/quickstart/main.go) is the same flow as a complete program, with presence.
 
@@ -120,7 +125,7 @@ channel.Events().OnStateChange(func(state celeris.ChannelState) {
 })
 ```
 
-A channel reference is 1 to 255 ASCII letters, digits, `-` or `_`. A segment id is any non-empty valid UTF-8 without CR or LF.
+A channel reference is 1 to 128 ASCII letters, digits, `-` or `_`. A segment id is any non-empty valid UTF-8 without CR or LF.
 
 ## Subscribing and receiving
 
@@ -310,7 +315,9 @@ A refused handshake is `ErrTransport`: the SDK never reports an authentication f
 
 ```go
 channel.Events().OnError(func(err error) {
-	if serverError, ok := errors.AsType[*celeris.ServerError](err); ok {
+	var serverError *celeris.ServerError
+
+	if errors.As(err, &serverError) {
 		fmt.Println("server:", serverError.Type, serverError.SubType, serverError.Resource)
 
 		return
@@ -377,6 +384,7 @@ The production endpoint is built in. Set `BaseURL` only for a local stack or ano
 
 ```go
 client, err := celeris.NewClient(celeris.ClientOptions{
+	AppID:              os.Getenv("CELERIS_APP_ID"),
 	CredentialProvider: fetchCredentials,
 	BaseURL:            os.Getenv("CELERIS_WS_URL"),
 	// A local ws:// stack; production uses the built-in wss:// endpoint.
@@ -392,13 +400,13 @@ Releases follow semantic versioning. Before v1.0.0, a minor release may change t
 
 ## More documentation
 
-- [Package reference](https://pkg.go.dev/github.com/useceleris/sdk-go-client), with runnable examples
+- [Package reference](https://pkg.go.dev/github.com/useceleris/sdk-go-client/v2), with runnable examples
 - [Go guide](https://useceleris.com/docs/sdks/go) and [Go client API reference](https://useceleris.com/docs/api-reference/go-client)
 - [sdk-go-server](https://github.com/useceleris/sdk-go-server), for signing credentials on your server
 
 ## Development
 
-`make check` runs formatting, `go vet`, golangci-lint, govulncheck, module tidiness, and the unit suites under the race detector, including the package checks: pinned exports, no signing facility reachable, nothing printed, and every snippet in this README compiled. `make live` runs the acceptance suites against a real Celeris stack; they read `CELERIS_WS_URL`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment. `make fuzz` fuzzes the decoder for a minute.
+`make check` runs formatting, `go vet`, golangci-lint, govulncheck, module tidiness, and the unit suites under the race detector, including the package checks: pinned exports, no signing facility reachable, nothing printed, and every snippet in this README compiled. `make live` runs the acceptance suites against a real Celeris stack; they read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment. `make fuzz` fuzzes the decoder for a minute.
 
 Read [CONVENTIONS.md](CONVENTIONS.md) before contributing, and [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 

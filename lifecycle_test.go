@@ -225,7 +225,7 @@ func TestInitialCredentialRequestCarriesNoOutage(t *testing.T) {
 			t.Fatalf("requests %+v, want %+v", got, want)
 		}
 
-		if !strings.HasPrefix(socket.url, "wss://example.test/channel/room-1?payload=payload-1&signature=signature-1") {
+		if !strings.HasPrefix(socket.url, "wss://example.test/channel/"+testAppID+".room-1?payload=payload-1&signature=signature-1") {
 			t.Fatalf("url %q", socket.url)
 		}
 
@@ -339,7 +339,7 @@ func TestNilListenersAreRefused(t *testing.T) {
 } // end function TestNilListenersAreRefused
 
 func TestChannelReferencesAreValidated(t *testing.T) {
-	client, err := NewClient(ClientOptions{CredentialProvider: (&fakeServer{}).provide})
+	client, err := NewClient(ClientOptions{AppID: testAppID, CredentialProvider: (&fakeServer{}).provide})
 
 	if err != nil {
 		t.Fatal(err)
@@ -348,7 +348,7 @@ func TestChannelReferencesAreValidated(t *testing.T) {
 	for reference, message := range map[string]string{
 		"":                        "Invalid channel reference. Must not be empty.",
 		"bad ref!":                "Invalid channel reference. Must contain only ASCII letters, digits, hyphens (-) or underscores (_).",
-		strings.Repeat("a", 256):  "Invalid channel reference. Must be at most 255 characters.",
+		strings.Repeat("a", 129):  "Invalid channel reference. Must be at most 128 characters.",
 		"room-\xed\xa0\x80":       "Invalid channel reference. Must contain only ASCII letters, digits, hyphens (-) or underscores (_).",
 		"room/../../other-secret": "Invalid channel reference. Must contain only ASCII letters, digits, hyphens (-) or underscores (_).",
 	} {
@@ -356,8 +356,8 @@ func TestChannelReferencesAreValidated(t *testing.T) {
 		assertConfigurationError(t, err, message)
 	}
 
-	if _, err := client.Channel(strings.Repeat("a", 255) + ""); err != nil {
-		t.Fatalf("255 characters refused: %v", err)
+	if _, err := client.Channel(strings.Repeat("a", 128) + ""); err != nil {
+		t.Fatalf("128 characters refused: %v", err)
 	}
 } // end function TestChannelReferencesAreValidated
 

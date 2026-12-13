@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // The second connection opens through CELERIS_WS_URL_PEER, a gateway that

@@ -38,7 +38,7 @@ func newRealServer(t *testing.T, secure, silent bool) *realServer {
 	handler := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		server.requests <- request
 
-		if request.URL.Path != "/channel/room-1" {
+		if request.URL.Path != "/channel/"+testAppID+".room-1" {
 			http.Error(writer, "unknown channel", http.StatusNotFound)
 
 			return
@@ -89,6 +89,7 @@ func newRealChannel(t *testing.T, baseURL string) *Channel {
 	t.Helper()
 
 	client, err := NewClient(ClientOptions{
+		AppID:                 testAppID,
 		CredentialProvider:    func(context.Context, CredentialRequest) (Credentials, error) { return testCredentials, nil },
 		BaseURL:               baseURL,
 		AllowInsecureLoopback: true,
@@ -210,6 +211,7 @@ func TestRealSocketVerifiesCertificates(t *testing.T) {
 func TestRealSocketRefusedHandshakeIsTransport(t *testing.T) {
 	server := newRealServer(t, false, false)
 	client, err := NewClient(ClientOptions{
+		AppID:                 testAppID,
 		CredentialProvider:    func(context.Context, CredentialRequest) (Credentials, error) { return testCredentials, nil },
 		BaseURL:               server.baseURL() + "/elsewhere",
 		AllowInsecureLoopback: true,

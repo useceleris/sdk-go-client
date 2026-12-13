@@ -13,10 +13,11 @@ func TestErrorsMatchTheirCode(t *testing.T) {
 		t.Fatalf("errors.Is mismatched %v", err)
 	}
 
-	sdkError, ok := errors.AsType[*Error](err)
+	var sdkError *Error
+	ok := errors.As(err, &sdkError)
 
 	if !ok || sdkError.Code != ErrTimeout {
-		t.Fatalf("errors.AsType mismatched %v", err)
+		t.Fatalf("errors.As mismatched %v", err)
 	}
 
 	if ErrTimeout.Error() != "Timeout" {

@@ -29,21 +29,21 @@ type ChannelEventHandler struct {
 func (handler ChannelEventHandler) OnStateChange(listener func(ChannelState)) (remove func()) {
 	requireListener(listener == nil)
 
-	return handler.channel.addListener(&handler.channel.stateListeners, listener)
+	return addListener(handler.channel, &handler.channel.stateListeners, listener)
 } // end method OnStateChange
 
 // OnRecovery registers a listener for every successful reconnect.
 func (handler ChannelEventHandler) OnRecovery(listener func(RecoveryEvent)) (remove func()) {
 	requireListener(listener == nil)
 
-	return handler.channel.addListener(&handler.channel.recoveryListeners, listener)
+	return addListener(handler.channel, &handler.channel.recoveryListeners, listener)
 } // end method OnRecovery
 
 // OnNotice registers a listener for the server's raw notices.
 func (handler ChannelEventHandler) OnNotice(listener func(ServerNotice)) (remove func()) {
 	requireListener(listener == nil)
 
-	return handler.channel.addListener(&handler.channel.noticeListeners, listener)
+	return addListener(handler.channel, &handler.channel.noticeListeners, listener)
 } // end method OnNotice
 
 // OnError registers a listener for failures no caller is waiting for: a
@@ -52,7 +52,7 @@ func (handler ChannelEventHandler) OnNotice(listener func(ServerNotice)) (remove
 func (handler ChannelEventHandler) OnError(listener func(error)) (remove func()) {
 	requireListener(listener == nil)
 
-	return handler.channel.addListener(&handler.channel.errorListeners, listener)
+	return addListener(handler.channel, &handler.channel.errorListeners, listener)
 } // end method OnError
 
 // OnMessage registers a listener for every delivery from any segment the
@@ -66,7 +66,7 @@ func (handler ChannelEventHandler) OnError(listener func(error)) (remove func())
 func (handler ChannelEventHandler) OnMessage(listener func(payload []byte, metadata MessageMetadata)) (remove func()) {
 	requireListener(listener == nil)
 
-	return handler.channel.addListener(&handler.channel.channelMessageListeners, listener)
+	return addListener(handler.channel, &handler.channel.channelMessageListeners, listener)
 } // end method OnMessage
 
 // requireListener panics on a nil listener: registering one is a programming
@@ -96,14 +96,14 @@ func (set *listenerSet[Listener]) remove(entry *listenerEntry[Listener]) {
 	})
 } // end method remove
 
-func (channel *Channel) addListener[Listener any](set *listenerSet[Listener], listener Listener) (remove func()) {
+func addListener[Listener any](channel *Channel, set *listenerSet[Listener], listener Listener) (remove func()) {
 	channel.mutex.Lock()
 	defer channel.mutex.Unlock()
 
-	return channel.addListenerLocked(set, listener)
-} // end method addListener
+	return addListenerLocked(channel, set, listener)
+} // end function addListener
 
-func (channel *Channel) addListenerLocked[Listener any](set *listenerSet[Listener], listener Listener) (remove func()) {
+func addListenerLocked[Listener any](channel *Channel, set *listenerSet[Listener], listener Listener) (remove func()) {
 	entry := &listenerEntry[Listener]{listener: listener}
 	set.entries = append(set.entries, entry)
 
@@ -113,37 +113,37 @@ func (channel *Channel) addListenerLocked[Listener any](set *listenerSet[Listene
 
 		set.remove(entry)
 	}
-} // end method addListenerLocked
+} // end function addListenerLocked
 
 // queueEvent queues delivery of one event to the listeners registered when
 // its turn comes, as the reference dispatches to the listeners registered at
 // dispatch. The caller holds the mutex. A listener that panics is reported
 // through the error listeners; an error listener that panics is not, since
 // that would report into the dispatch that failed.
-func (channel *Channel) queueEvent[Listener any](set *listenerSet[Listener], invoke func(Listener), reportPanics bool) {
-	channel.events = append(channel.events, channel.eventFor(set, invoke, reportPanics))
-} // end method queueEvent
+func queueEvent[Listener any](channel *Channel, set *listenerSet[Listener], invoke func(Listener), reportPanics bool) {
+	channel.events = append(channel.events, eventFor(channel, set, invoke, reportPanics))
+} // end function queueEvent
 
 // eventFor returns an event, which the drainer prepares under the mutex: it
 // takes the listener snapshot and returns the delivery to run without it.
-func (channel *Channel) eventFor[Listener any](set *listenerSet[Listener], invoke func(Listener), reportPanics bool) func() func() {
+func eventFor[Listener any](channel *Channel, set *listenerSet[Listener], invoke func(Listener), reportPanics bool) func() func() {
 	return func() func() {
 		entries := slices.Clone(set.entries)
 
-		return func() { channel.deliverEntries(entries, invoke, reportPanics) }
+		return func() { deliverEntries(channel, entries, invoke, reportPanics) }
 	}
-} // end method eventFor
+} // end function eventFor
 
 // deliverEntries calls each listener in turn. If one ends its goroutine, as
 // t.FailNow does, the listeners after it are handed on as the next event.
-func (channel *Channel) deliverEntries[Listener any](entries []*listenerEntry[Listener], invoke func(Listener), reportPanics bool) {
+func deliverEntries[Listener any](channel *Channel, entries []*listenerEntry[Listener], invoke func(Listener), reportPanics bool) {
 	next := 0
 
 	defer func() {
 		if next < len(entries) {
 			rest := entries[next:]
 			resume := func() func() {
-				return func() { channel.deliverEntries(rest, invoke, reportPanics) }
+				return func() { deliverEntries(channel, rest, invoke, reportPanics) }
 			}
 
 			channel.mutex.Lock()
@@ -160,15 +160,15 @@ func (channel *Channel) deliverEntries[Listener any](entries []*listenerEntry[Li
 			channel.invokeListener(func() { invoke(entry.listener) }, reportPanics)
 		}
 	}
-} // end method deliverEntries
+} // end function deliverEntries
 
 func (channel *Channel) queueStateChange(state ChannelState) {
 	channel.state = state
-	channel.queueEvent(&channel.stateListeners, func(listener func(ChannelState)) { listener(state) }, true)
+	queueEvent(channel, &channel.stateListeners, func(listener func(ChannelState)) { listener(state) }, true)
 } // end method queueStateChange
 
 func (channel *Channel) queueError(err error) {
-	channel.queueEvent(&channel.errorListeners, func(listener func(error)) { listener(err) }, false)
+	queueEvent(channel, &channel.errorListeners, func(listener func(error)) { listener(err) }, false)
 } // end method queueError
 
 func (channel *Channel) invokeListener(call func(), reportPanics bool) {
@@ -177,7 +177,7 @@ func (channel *Channel) invokeListener(call func(), reportPanics bool) {
 			// Reported next, ahead of events already queued, as the reference
 			// reports it before dispatch moves on.
 			failure := newError(ErrTransport, "A listener callback panicked; the channel recovered and kept running.")
-			report := channel.eventFor(&channel.errorListeners, func(listener func(error)) { listener(failure) }, false)
+			report := eventFor(channel, &channel.errorListeners, func(listener func(error)) { listener(failure) }, false)
 
 			channel.mutex.Lock()
 			channel.events = append([]func() func(){report}, channel.events...)

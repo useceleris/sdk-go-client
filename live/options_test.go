@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // channelWith is a connected channel whose client has these non-default
@@ -15,6 +15,7 @@ import (
 func channelWith(t *testing.T, baseURL, reference string, options celeris.ClientOptions, claims ...claim) *celeris.Channel {
 	t.Helper()
 
+	options.AppID = appID()
 	options.BaseURL = baseURL
 	options.AllowInsecureLoopback = true
 	options.CredentialProvider = func(context.Context, celeris.CredentialRequest) (celeris.Credentials, error) {
@@ -37,7 +38,11 @@ func channelWith(t *testing.T, baseURL, reference string, options celeris.Client
 } // end function channelWith
 
 func TestTimesOutAPresenceQueryAtA1msPresenceTimeoutAndStaysConnected(t *testing.T) {
-	channel := channelWith(t, websocketURL(), uniqueChannelReference("option-presence"), celeris.ClientOptions{PresenceQueryTimeout: time.Millisecond})
+	proxy := newDroppingProxy(t)
+	channel := channelWith(t, proxy.url(), uniqueChannelReference("option-presence"), celeris.ClientOptions{PresenceQueryTimeout: time.Millisecond})
+
+	// A local server can answer in less than 1 ms, so the query does not reach it.
+	proxy.blackholeAll()
 
 	_, err := segment(t, channel, "room").PresenceList(t.Context(), 1, 10)
 
