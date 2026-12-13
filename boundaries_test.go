@@ -135,14 +135,14 @@ func TestRateLimitSuspectWindowIncludesItsEdge(t *testing.T) {
 		subscribe(t, segment(t, channel, "alpha"))
 		publish(t, segment(t, channel, "lobby"), "early", "x")
 		synctest.Wait()
-		synctest.Sleep(rateLimitSuspectWindow)
+		sleepAndWait(rateLimitSuspectWindow)
 		subscribe(t, segment(t, channel, "beta"))
 		publish(t, segment(t, channel, "lobby"), "late", "y")
 		synctest.Wait()
 		socket.clearCommands()
 
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 
 		assertCommands(t, socket, "@SUB\n$5\nalpha\n", "@SUB\n$4\nbeta\n", publishFrame("lobby", "early", "x"), publishFrame("lobby", "late", "y"))
 	})
@@ -157,21 +157,21 @@ func TestQuotaLimitWithNothingToAbandonSchedulesNoProbe(t *testing.T) {
 		// Eight limits, each with a publish sent since, so none is a repeat.
 		for index := range 8 {
 			receiveAll(socket, rateLimitFrame())
-			synctest.Sleep(time.Second)
+			sleepAndWait(time.Second)
 			publish(t, channel.DefaultSegment(), "m-"+strconv.Itoa(index), "x")
 		}
 
 		// The ninth is a quota limit, with no subscription sent to abandon.
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 
 		subscribe(t, segment(t, channel, "chat"))
 		synctest.Wait()
 		socket.clearCommands()
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Minute - time.Millisecond)
+		sleepAndWait(time.Minute - time.Millisecond)
 		assertCommands(t, socket)
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 		assertCommands(t, socket, "@SUB\n$4\nchat\n")
 	})
 } // end function TestQuotaLimitWithNothingToAbandonSchedulesNoProbe
@@ -185,11 +185,11 @@ func TestProbingEndsOnlyAfterTheQuietSpanHasPassed(t *testing.T) {
 		synctest.Wait()
 		exhaustRateLimit(socket)
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Minute)
+		sleepAndWait(time.Minute)
 
 		// The probe went out just now. Exactly two seconds later the quota is
 		// not yet proven back, so a new subscription does not restore anything.
-		synctest.Sleep(rateLimitSuspectWindow)
+		sleepAndWait(rateLimitSuspectWindow)
 		channel.mutex.Lock()
 		probing := channel.queue.probeCount
 		channel.mutex.Unlock()
@@ -204,7 +204,7 @@ func TestProbingEndsOnlyAfterTheQuietSpanHasPassed(t *testing.T) {
 			t.Fatalf("probe count %d then %d, want probing to continue", probing, stillProbing)
 		}
 
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 		subscribe(t, segment(t, channel, "other"))
 		synctest.Wait()
 
@@ -224,7 +224,7 @@ func TestPublishPastItsDeadlineIsATimeout(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 		defer cancel()
 
-		synctest.Sleep(2 * time.Second)
+		sleepAndWait(2 * time.Second)
 
 		err := channel.DefaultSegment().Publish(ctx, []byte("x"))
 		assertCode(t, err, ErrTimeout)

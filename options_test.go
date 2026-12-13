@@ -16,9 +16,10 @@ func TestClientOptionsAreValidated(t *testing.T) {
 		options ClientOptions
 		message string
 	}{
-		{ClientOptions{}, "Invalid client options. CredentialProvider: Required."},
-		{ClientOptions{CredentialProvider: provider, ConnectTimeout: -1, ReconnectTimeout: -1, PresenceQueryTimeout: -1, PublishQueueSize: -1, DeduplicationWindowSize: -1, MaximumReconnectAttempts: -1}, "Invalid client options. ConnectTimeout: Must be 0 for the default, or from 1 ms to 15 minutes. ReconnectTimeout: Must be 0 for the default, or from 1 ms to 15 minutes. PresenceQueryTimeout: Must be 0 for the default, or from 1 ms to 15 minutes. PublishQueueSize: Must not be negative. DeduplicationWindowSize: Must not be negative. MaximumReconnectAttempts: Must be 0 for the default, or from 1 to 100."},
-		{ClientOptions{CredentialProvider: provider, BaseURL: "https://example.test"}, "Invalid connection URL. BaseURL must use wss://, or ws:// for a loopback host when AllowInsecureLoopback is true."},
+		{ClientOptions{}, "Invalid client options. AppID: Must not be empty. CredentialProvider: Required."},
+		{ClientOptions{CredentialProvider: provider}, "Invalid client options. AppID: Must not be empty."},
+		{ClientOptions{AppID: testAppID, CredentialProvider: provider, ConnectTimeout: -1, ReconnectTimeout: -1, PresenceQueryTimeout: -1, PublishQueueSize: -1, DeduplicationWindowSize: -1, MaximumReconnectAttempts: -1}, "Invalid client options. ConnectTimeout: Must be 0 for the default, or from 1 ms to 15 minutes. ReconnectTimeout: Must be 0 for the default, or from 1 ms to 15 minutes. PresenceQueryTimeout: Must be 0 for the default, or from 1 ms to 15 minutes. PublishQueueSize: Must not be negative. DeduplicationWindowSize: Must not be negative. MaximumReconnectAttempts: Must be 0 for the default, or from 1 to 100."},
+		{ClientOptions{AppID: testAppID, CredentialProvider: provider, BaseURL: "https://example.test"}, "Invalid connection URL. BaseURL must use wss://, or ws:// for a loopback host when AllowInsecureLoopback is true."},
 	}
 
 	for _, test := range cases {
@@ -26,7 +27,7 @@ func TestClientOptionsAreValidated(t *testing.T) {
 		assertConfigurationError(t, err, test.message)
 	}
 
-	client, err := NewClient(ClientOptions{CredentialProvider: provider})
+	client, err := NewClient(ClientOptions{AppID: testAppID, CredentialProvider: provider})
 
 	if err != nil {
 		t.Fatal(err)
@@ -38,6 +39,34 @@ func TestClientOptionsAreValidated(t *testing.T) {
 	}
 } // end function TestClientOptionsAreValidated
 
+func TestAppIDsAreValidated(t *testing.T) {
+	provider := (&fakeServer{}).provide
+	characterRule := "Must contain only ASCII letters, digits or underscores (_)"
+
+	for appID, rule := range map[string]string{
+		"":          "Must not be empty",
+		"app.1":     characterRule,
+		"app-1":     characterRule,
+		"app/1":     characterRule,
+		"app 1":     characterRule,
+		"app\u00e9": characterRule,
+		"app_%2E":   characterRule,
+	} {
+		_, err := NewClient(ClientOptions{AppID: appID, CredentialProvider: provider})
+		assertConfigurationError(t, err, "Invalid client options. AppID: "+rule+".")
+
+		if appID != "" && strings.Contains(err.Error(), appID) {
+			t.Errorf("error holds the app id: %v", err)
+		}
+	}
+
+	for _, appID := range []string{"A", "_", "app_0123456789abcdef0123456789abcdef"} {
+		if _, err := NewClient(ClientOptions{AppID: appID, CredentialProvider: provider}); err != nil {
+			t.Errorf("%q refused: %v", appID, err)
+		}
+	}
+} // end function TestAppIDsAreValidated
+
 func TestTimeoutOptionsAcceptOneMillisecondToFifteenMinutes(t *testing.T) {
 	provider := (&fakeServer{}).provide
 	timeouts := map[string]func(options *ClientOptions, timeout time.Duration){
@@ -48,14 +77,14 @@ func TestTimeoutOptionsAcceptOneMillisecondToFifteenMinutes(t *testing.T) {
 
 	for field, set := range timeouts {
 		for _, timeout := range []time.Duration{-time.Millisecond, -time.Nanosecond, time.Millisecond - time.Nanosecond, 15*time.Minute + time.Millisecond, 15*time.Minute + time.Nanosecond} {
-			options := ClientOptions{CredentialProvider: provider}
+			options := ClientOptions{AppID: testAppID, CredentialProvider: provider}
 			set(&options, timeout)
 			_, err := NewClient(options)
 			assertConfigurationError(t, err, "Invalid client options. "+field+": Must be 0 for the default, or from 1 ms to 15 minutes.")
 		}
 
 		for _, timeout := range []time.Duration{0, time.Millisecond, 15 * time.Minute} {
-			options := ClientOptions{CredentialProvider: provider}
+			options := ClientOptions{AppID: testAppID, CredentialProvider: provider}
 			set(&options, timeout)
 
 			if _, err := NewClient(options); err != nil {
@@ -68,13 +97,13 @@ func TestTimeoutOptionsAcceptOneMillisecondToFifteenMinutes(t *testing.T) {
 func TestSizeOptionsMustNotBeNegative(t *testing.T) {
 	provider := (&fakeServer{}).provide
 
-	_, err := NewClient(ClientOptions{CredentialProvider: provider, PublishQueueSize: -1})
+	_, err := NewClient(ClientOptions{AppID: testAppID, CredentialProvider: provider, PublishQueueSize: -1})
 	assertConfigurationError(t, err, "Invalid client options. PublishQueueSize: Must not be negative.")
 
-	_, err = NewClient(ClientOptions{CredentialProvider: provider, DeduplicationWindowSize: -1})
+	_, err = NewClient(ClientOptions{AppID: testAppID, CredentialProvider: provider, DeduplicationWindowSize: -1})
 	assertConfigurationError(t, err, "Invalid client options. DeduplicationWindowSize: Must not be negative.")
 
-	if _, err := NewClient(ClientOptions{CredentialProvider: provider, PublishQueueSize: 1, DeduplicationWindowSize: 1}); err != nil {
+	if _, err := NewClient(ClientOptions{AppID: testAppID, CredentialProvider: provider, PublishQueueSize: 1, DeduplicationWindowSize: 1}); err != nil {
 		t.Fatalf("sizes of 1 refused: %v", err)
 	}
 } // end function TestSizeOptionsMustNotBeNegative
@@ -83,12 +112,12 @@ func TestMaximumReconnectAttemptsAcceptsOneToOneHundred(t *testing.T) {
 	provider := (&fakeServer{}).provide
 
 	for _, maximum := range []int{-1, 101} {
-		_, err := NewClient(ClientOptions{CredentialProvider: provider, MaximumReconnectAttempts: maximum})
+		_, err := NewClient(ClientOptions{AppID: testAppID, CredentialProvider: provider, MaximumReconnectAttempts: maximum})
 		assertConfigurationError(t, err, "Invalid client options. MaximumReconnectAttempts: Must be 0 for the default, or from 1 to 100.")
 	}
 
 	for _, maximum := range []int{0, 1, 100} {
-		if _, err := NewClient(ClientOptions{CredentialProvider: provider, MaximumReconnectAttempts: maximum}); err != nil {
+		if _, err := NewClient(ClientOptions{AppID: testAppID, CredentialProvider: provider, MaximumReconnectAttempts: maximum}); err != nil {
 			t.Errorf("MaximumReconnectAttempts %d refused: %v", maximum, err)
 		}
 	}
@@ -123,13 +152,13 @@ func expectRefusedAttemptAfter(t *testing.T, server *fakeServer, delay time.Dura
 	t.Helper()
 
 	before := len(server.credentialRequests())
-	synctest.Sleep(delay - time.Millisecond)
+	sleepAndWait(delay - time.Millisecond)
 
 	if len(server.credentialRequests()) != before {
 		t.Fatalf("attempt before %v", delay)
 	}
 
-	synctest.Sleep(time.Millisecond)
+	sleepAndWait(time.Millisecond)
 
 	if len(server.credentialRequests()) != before+1 {
 		t.Fatalf("no attempt after %v", delay)
@@ -181,7 +210,7 @@ func TestMaximumReconnectAttemptsEndsRecoveryAfterThatManyFailures(t *testing.T)
 				}
 
 				assertStates(t, states, StateReconnecting, StateFailed)
-				synctest.Sleep(time.Hour)
+				sleepAndWait(time.Hour)
 
 				if got := countReconnectRequests(server); got != test.failures {
 					t.Fatalf("%d reconnect requests, want %d", got, test.failures)
@@ -235,7 +264,7 @@ func TestRetryBudgetResetAppliesToTheConfiguredMaximum(t *testing.T) {
 					t.Fatalf("state %s after recovery", channel.State())
 				}
 
-				synctest.Sleep(test.connected)
+				sleepAndWait(test.connected)
 				server.set(func(server *fakeServer) { server.failDials = 1000 })
 				socket.drop()
 				synctest.Wait()
@@ -264,18 +293,18 @@ func TestLoopbackOptInThroughTheConstructor(t *testing.T) {
 	provider := (&fakeServer{}).provide
 	refused := "Invalid connection URL. BaseURL must use wss://, or ws:// for a loopback host when AllowInsecureLoopback is true."
 
-	_, err := NewClient(ClientOptions{CredentialProvider: provider, BaseURL: "ws://localhost:19002"})
+	_, err := NewClient(ClientOptions{AppID: testAppID, CredentialProvider: provider, BaseURL: "ws://localhost:19002"})
 	assertConfigurationError(t, err, refused)
 
 	for _, allow := range []bool{false, true} {
-		_, err := NewClient(ClientOptions{CredentialProvider: provider, BaseURL: "ws://example.test", AllowInsecureLoopback: allow})
+		_, err := NewClient(ClientOptions{AppID: testAppID, CredentialProvider: provider, BaseURL: "ws://example.test", AllowInsecureLoopback: allow})
 		assertConfigurationError(t, err, refused)
 	}
 
 	synctest.Test(t, func(t *testing.T) {
 		_, _, socket := connectClientChannel(t, ClientOptions{BaseURL: "ws://localhost:19002", AllowInsecureLoopback: true})
 
-		if !strings.HasPrefix(socket.url, "ws://localhost:19002/channel/room-1?") {
+		if !strings.HasPrefix(socket.url, "ws://localhost:19002/channel/"+testAppID+".room-1?") {
 			t.Fatalf("url %q", socket.url)
 		}
 	})

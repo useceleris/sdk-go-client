@@ -6,8 +6,13 @@ import (
 	"time"
 )
 
-// ClientOptions configures a [Client]. Only CredentialProvider is required.
+// ClientOptions configures a [Client]. AppID and CredentialProvider are
+// required.
 type ClientOptions struct {
+	// AppID is the public id of the app, as shown in the dashboard. It has
+	// only ASCII letters, digits or underscores.
+	AppID string
+
 	// CredentialProvider fetches fresh credentials for every connection
 	// attempt.
 	CredentialProvider CredentialProvider
@@ -49,6 +54,7 @@ type ClientOptions struct {
 // Client creates channels. It holds configuration only and does no network
 // work. It is safe for concurrent use.
 type Client struct {
+	appID                    string
 	credentialProvider       CredentialProvider
 	baseURL                  *url.URL
 	connectTimeout           time.Duration
@@ -63,14 +69,18 @@ type Client struct {
 } // end struct Client
 
 // NewClient validates options and returns a client. It fails with
-// [ErrConfiguration] for a missing provider, a nonzero timeout outside 1 ms to
-// 15 minutes, a negative size, a maximum reconnect attempts outside 0 to 100,
-// or a base URL that is not wss://, or ws:// for
-// a loopback host when allowed.
+// [ErrConfiguration] for a missing or invalid app id, a missing provider, a
+// nonzero timeout outside 1 ms to 15 minutes, a negative size, a maximum
+// reconnect attempts outside 0 to 100, or a base URL that is not wss://, or
+// ws:// for a loopback host when allowed.
 func NewClient(options ClientOptions) (*Client, error) {
 	const timeoutRule = "Must be 0 for the default, or from 1 ms to 15 minutes"
 
 	var failures []string
+
+	if rule := appIDRule(options.AppID); rule != "" {
+		failures = append(failures, failure("AppID", rule))
+	}
 
 	if options.CredentialProvider == nil {
 		failures = append(failures, failure("CredentialProvider", "Required"))
@@ -117,6 +127,7 @@ func NewClient(options ClientOptions) (*Client, error) {
 	}
 
 	client := &Client{
+		appID:                    options.AppID,
 		credentialProvider:       options.CredentialProvider,
 		baseURL:                  parsed,
 		connectTimeout:           options.ConnectTimeout,
@@ -164,7 +175,7 @@ func validTimeout(timeout time.Duration) bool {
 
 // Channel returns a handle for the channel with the given reference. It does
 // no network work; each call returns a new channel with its own connection.
-// It fails with [ErrConfiguration] unless the reference is 1 to 255 ASCII
+// It fails with [ErrConfiguration] unless the reference is 1 to 128 ASCII
 // letters, digits, hyphens or underscores.
 func (client *Client) Channel(reference string) (*Channel, error) {
 	if rule := channelReferenceRule(reference); rule != "" {

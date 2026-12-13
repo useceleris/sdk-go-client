@@ -162,7 +162,8 @@ func TestPayloadCodecsRequireBothFunctions(t *testing.T) {
 func assertConfigurationError(t *testing.T, err error, message string) {
 	t.Helper()
 
-	sdkError, ok := errors.AsType[*Error](err)
+	var sdkError *Error
+	ok := errors.As(err, &sdkError)
 
 	if !ok || sdkError.Code != ErrConfiguration {
 		t.Fatalf("got %v, want a configuration error", err)

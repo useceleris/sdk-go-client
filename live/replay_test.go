@@ -7,14 +7,14 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // REV-01: a token's replay claim makes each segment join first deliver that
 // segment's recent history, ids preserved.
 
 // The server keeps at most this many messages per segment for replay.
-const backlogCapacity = 100
+const backlogCapacity = 256
 
 func settle() {
 	time.Sleep(1500 * time.Millisecond)
@@ -150,7 +150,7 @@ func TestReplaysInPublishOrder(t *testing.T) {
 	assertPayloads(t, delivered, published...)
 } // end function TestReplaysInPublishOrder
 
-func TestReplaysAtMostTheLastHundredMessagesOfASegment(t *testing.T) {
+func TestReplaysAtMostTheLast256MessagesOfASegment(t *testing.T) {
 	reference := uniqueChannelReference("replay-capacity")
 	publisher := connectedChannel(t, reference)
 	published := numbered(backlogCapacity + 5)
@@ -170,7 +170,7 @@ func TestReplaysAtMostTheLastHundredMessagesOfASegment(t *testing.T) {
 	settle()
 
 	assertPayloads(t, delivered, published[len(published)-backlogCapacity:]...)
-} // end function TestReplaysAtMostTheLastHundredMessagesOfASegment
+} // end function TestReplaysAtMostTheLast256MessagesOfASegment
 
 func TestReplaysOnlyTheWindowOfANumericReplayClaim(t *testing.T) {
 	reference := uniqueChannelReference("replay-window")

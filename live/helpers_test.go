@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/hmac"
-	"crypto/sha512"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // The SDK gives every publish its own id, which the server delivers as is
@@ -137,7 +137,7 @@ func signCredentials(clientID, signingSecret string, claims ...claim) celeris.Cr
 // cannot express: malformed JSON, or missing or wrongly typed fields.
 func signRawPayload(clientID, signingSecret, payloadText string) celeris.Credentials {
 	payload := base64.StdEncoding.EncodeToString([]byte(payloadText))
-	digest := hmac.New(sha512.New, []byte(signingSecret))
+	digest := hmac.New(sha256.New, []byte(signingSecret))
 	digest.Write([]byte(payload))
 
 	return celeris.Credentials{
@@ -149,6 +149,10 @@ func signRawPayload(clientID, signingSecret, payloadText string) celeris.Credent
 func clientID() string {
 	return os.Getenv("CELERIS_CLIENT_ID")
 } // end function clientID
+
+func appID() string {
+	return os.Getenv("CELERIS_APP_ID")
+} // end function appID
 
 func signingSecret() string {
 	return os.Getenv("CELERIS_SIGNING_SECRET")
@@ -181,6 +185,7 @@ func clientWith(t *testing.T, baseURL string, provide celeris.CredentialProvider
 	t.Helper()
 
 	client, err := celeris.NewClient(celeris.ClientOptions{
+		AppID:                 appID(),
 		CredentialProvider:    provide,
 		BaseURL:               baseURL,
 		AllowInsecureLoopback: true,
@@ -370,7 +375,8 @@ func nextError(t *testing.T, channel *celeris.Channel, predicate func(error) boo
 
 func serverErrorOfType(errorType celeris.ServerErrorType) func(error) bool {
 	return func(err error) bool {
-		serverError, ok := errors.AsType[*celeris.ServerError](err)
+		var serverError *celeris.ServerError
+		ok := errors.As(err, &serverError)
 
 		return ok && serverError.Type == errorType
 	}

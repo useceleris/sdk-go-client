@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Time in these tests is the bubble's fake clock: synctest.Sleep advances it,
+// Time in these tests is the bubble's fake clock: sleepAndWait advances it,
 // runs every timer that comes due, and waits for what they started.
 
 // exhaustRateLimit reports eight limits in a row, each after the previous
@@ -17,7 +17,7 @@ import (
 func exhaustRateLimit(socket *fakeSocket) {
 	for range 8 {
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 	}
 } // end function exhaustRateLimit
 
@@ -34,7 +34,7 @@ func TestRateLimitPausesThenResendsSubscriptionsBeforePublishes(t *testing.T) {
 
 		receiveAll(socket, rateLimitFrame())
 		queued := publishAsync(t, lobby, "m-2", "b")
-		synctest.Sleep(999 * time.Millisecond)
+		sleepAndWait(999 * time.Millisecond)
 
 		reported := errorsSeen.all()
 
@@ -42,12 +42,14 @@ func TestRateLimitPausesThenResendsSubscriptionsBeforePublishes(t *testing.T) {
 			t.Fatalf("errors %v", reported)
 		}
 
-		if serverError, ok := errors.AsType[*ServerError](reported[0]); !ok || serverError.Type != RateLimitError {
+		var serverError *ServerError
+
+		if !errors.As(reported[0], &serverError) || serverError.Type != RateLimitError {
 			t.Fatalf("errors %v", reported)
 		}
 
 		assertCommands(t, socket)
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 
 		if err := <-queued; err != nil {
 			t.Fatal(err)
@@ -67,13 +69,13 @@ func TestRateLimitResendsACommandSentExactly2000msBeforeNotOneSent2001msBefore(t
 		channel, _, socket := connectTestChannel(t)
 		chat := segment(t, channel, "chat")
 		publish(t, chat, "old", "old")
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 		publish(t, chat, "edge", "edge")
-		synctest.Sleep(2000 * time.Millisecond)
+		sleepAndWait(2000 * time.Millisecond)
 		socket.clearCommands()
 
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, socket, publishFrame("chat", "edge", "edge"))
 	})
 } // end function TestRateLimitResendsACommandSentExactly2000msBeforeNotOneSent2001msBefore
@@ -90,12 +92,12 @@ func TestRateLimitResendsAPublishByteForByteWithItsOriginalIDOnlyOnce(t *testing
 		socket.clearCommands()
 
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, socket, original...)
 
 		socket.clearCommands()
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(31 * time.Second)
+		sleepAndWait(31 * time.Second)
 		assertCommands(t, socket)
 	})
 } // end function TestRateLimitResendsAPublishByteForByteWithItsOriginalIDOnlyOnce
@@ -106,7 +108,7 @@ func TestSubscriptionToggledWhilePausedSendsOneCommand(t *testing.T) {
 		receiveAll(socket, rateLimitFrame())
 		subscribe(t, segment(t, channel, "chat")).Cancel()
 		subscribe(t, segment(t, channel, "chat"))
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, socket, "@SUB\n$4\nchat\n")
 	})
 } // end function TestSubscriptionToggledWhilePausedSendsOneCommand
@@ -126,21 +128,21 @@ func TestRateLimitBacksOffThenStartsOverAfterAQuietWindow(t *testing.T) {
 			pause *= time.Millisecond
 			socket.clearCommands()
 			receiveAll(socket, rateLimitFrame())
-			synctest.Sleep(pause - time.Millisecond)
+			sleepAndWait(pause - time.Millisecond)
 			assertCommands(t, socket)
-			synctest.Sleep(time.Millisecond)
+			sleepAndWait(time.Millisecond)
 			assertCommands(t, socket, "@SUB\n$4\nchat\n")
 		}
 
 		// Past the last pause and its suspect window, the streak starts over.
-		synctest.Sleep(40 * time.Second)
+		sleepAndWait(40 * time.Second)
 		subscribe(t, segment(t, channel, "lobby"))
 		synctest.Wait()
 		socket.clearCommands()
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(1499 * time.Millisecond)
+		sleepAndWait(1499 * time.Millisecond)
 		assertCommands(t, socket)
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 		assertCommands(t, socket, "@SUB\n$5\nlobby\n")
 	})
 } // end function TestRateLimitBacksOffThenStartsOverAfterAQuietWindow
@@ -163,7 +165,7 @@ func TestCancellingAQueuedPublishWithdrawsIt(t *testing.T) {
 			t.Fatalf("message %q", err.Error())
 		}
 
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, socket)
 	})
 } // end function TestCancellingAQueuedPublishWithdrawsIt
@@ -202,7 +204,7 @@ func TestRateLimitResendCopyIsNotSentAfterTheReconnect(t *testing.T) {
 			t.Fatalf("state %s", channel.State())
 		}
 
-		synctest.Sleep(time.Minute)
+		sleepAndWait(time.Minute)
 		assertCommands(t, socket, publishFrame("chat", "m-1", "x"))
 		assertCommands(t, server.socket(-1))
 	})
@@ -217,7 +219,7 @@ func TestSubscriptionChangeNeverOvertakesAnEarlierPublishToItsSegment(t *testing
 		published := publishAsync(t, chat, "m-1", "x")
 		synctest.Wait()
 		subscription.Cancel()
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 
 		if err := <-published; err != nil {
 			t.Fatal(err)
@@ -240,7 +242,7 @@ func TestSubscriptionChangeWaitsOnlyForPublishesQueuedBeforeIt(t *testing.T) {
 		subscribe(t, chat)
 		second := publishAsync(t, chat, "m-2", "2")
 		synctest.Wait()
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 
 		for _, result := range []<-chan error{first, second} {
 			if err := <-result; err != nil {
@@ -264,7 +266,7 @@ func TestDropsRecentPublishesAndKeepsSubscriptionsForTheProbeAfterEightLimitsInA
 		for range 7 {
 			socket.clearCommands()
 			receiveAll(socket, rateLimitFrame())
-			synctest.Sleep(time.Second)
+			sleepAndWait(time.Second)
 			assertCommands(t, socket, "@SUB\n$4\nchat\n")
 		}
 
@@ -272,16 +274,16 @@ func TestDropsRecentPublishesAndKeepsSubscriptionsForTheProbeAfterEightLimitsInA
 		publish(t, lobby, "m-8", "x")
 		socket.clearCommands()
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, socket, "@SUB\n$4\nchat\n", publishFrame("lobby", "m-8", "x"))
 
 		// The ninth does not.
 		publish(t, lobby, "m-9", "x")
 		socket.clearCommands()
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Minute - time.Millisecond)
+		sleepAndWait(time.Minute - time.Millisecond)
 		assertCommands(t, socket)
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 		assertCommands(t, socket, "@SUB\n$4\nchat\n")
 	})
 } // end function TestDropsRecentPublishesAndKeepsSubscriptionsForTheProbeAfterEightLimitsInARow
@@ -298,9 +300,9 @@ func TestQuotaProbeResendsDroppedSubscriptionsOnADoublingScheduleUpToOneHour(t *
 		for _, delay := range delays {
 			socket.clearCommands()
 			receiveAll(socket, rateLimitFrame())
-			synctest.Sleep(delay - time.Millisecond)
+			sleepAndWait(delay - time.Millisecond)
 			assertCommands(t, socket)
-			synctest.Sleep(time.Millisecond)
+			sleepAndWait(time.Millisecond)
 			assertCommands(t, socket, "@SUB\n$4\nchat\n")
 		}
 	})
@@ -313,14 +315,14 @@ func TestResendingReturnsOnceCommandsGoAWindowWithoutALimit(t *testing.T) {
 		synctest.Wait()
 		exhaustRateLimit(socket)
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Minute)
+		sleepAndWait(time.Minute)
 
-		synctest.Sleep(3 * time.Second)
+		sleepAndWait(3 * time.Second)
 		subscribe(t, segment(t, channel, "lobby"))
 		synctest.Wait()
 		socket.clearCommands()
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, socket, "@SUB\n$5\nlobby\n")
 	})
 } // end function TestResendingReturnsOnceCommandsGoAWindowWithoutALimit
@@ -340,9 +342,9 @@ func TestQuotaProbingSurvivesAReconnect(t *testing.T) {
 
 		restored.clearCommands()
 		receiveAll(restored, rateLimitFrame())
-		synctest.Sleep(2*time.Minute - time.Millisecond)
+		sleepAndWait(2*time.Minute - time.Millisecond)
 		assertCommands(t, restored)
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 		assertCommands(t, restored, "@SUB\n$4\nchat\n")
 	})
 } // end function TestQuotaProbingSurvivesAReconnect
@@ -358,15 +360,15 @@ func TestSeveralFramesForOneBurstCountOnce(t *testing.T) {
 		for range 8 {
 			socket.clearCommands()
 			receiveAll(socket, rateLimitFrame(), rateLimitFrame())
-			synctest.Sleep(time.Second)
+			sleepAndWait(time.Second)
 			assertCommands(t, socket, "@SUB\n$4\nchat\n")
 		}
 
 		socket.clearCommands()
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Minute - time.Millisecond)
+		sleepAndWait(time.Minute - time.Millisecond)
 		assertCommands(t, socket)
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 		assertCommands(t, socket, "@SUB\n$4\nchat\n")
 	})
 } // end function TestSeveralFramesForOneBurstCountOnce
@@ -378,16 +380,16 @@ func TestLateReportWhileProbingKeepsTheQuotaExhausted(t *testing.T) {
 		synctest.Wait()
 		exhaustRateLimit(socket)
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Minute)
+		sleepAndWait(time.Minute)
 
 		// The dropped probe's report lands past the suspect window but far
 		// inside the confirmation span: probing continues, doubled.
-		synctest.Sleep(2500 * time.Millisecond)
+		sleepAndWait(2500 * time.Millisecond)
 		socket.clearCommands()
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(2*time.Minute - time.Millisecond)
+		sleepAndWait(2*time.Minute - time.Millisecond)
 		assertCommands(t, socket)
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 		assertCommands(t, socket, "@SUB\n$4\nchat\n")
 	})
 } // end function TestLateReportWhileProbingKeepsTheQuotaExhausted
@@ -399,20 +401,20 @@ func TestLimitLongAfterAcceptedTrafficEndsProbing(t *testing.T) {
 		synctest.Wait()
 		exhaustRateLimit(socket)
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Minute)
+		sleepAndWait(time.Minute)
 
 		// The probe's frames were accepted; a limit far later is a new burst,
 		// handled with normal resend rounds again.
-		synctest.Sleep(40 * time.Second)
+		sleepAndWait(40 * time.Second)
 		receiveAll(socket, rateLimitFrame())
 		subscribe(t, segment(t, channel, "lobby"))
 		socket.clearCommands()
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, socket, "@SUB\n$5\nlobby\n")
 
 		receiveAll(socket, rateLimitFrame())
 		socket.clearCommands()
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, socket, "@SUB\n$5\nlobby\n")
 	})
 } // end function TestLimitLongAfterAcceptedTrafficEndsProbing
@@ -425,12 +427,12 @@ func TestSentPresenceQueryProvesTheQuotaReturned(t *testing.T) {
 		synctest.Wait()
 		exhaustRateLimit(socket)
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 
 		go func() { _, _ = chat.PresenceList(t.Context(), 1, 25) }()
 
 		synctest.Wait()
-		synctest.Sleep(2500 * time.Millisecond)
+		sleepAndWait(2500 * time.Millisecond)
 		socket.clearCommands()
 		subscribe(t, segment(t, channel, "lobby"))
 		synctest.Wait()
@@ -449,7 +451,7 @@ func TestRateLimitResendsAtMostTheLast64Publishes(t *testing.T) {
 
 		socket.clearCommands()
 		receiveAll(socket, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 
 		var want []string
 
@@ -485,7 +487,7 @@ func TestRestoredSubscriptionsAreResentAfterARateLimit(t *testing.T) {
 		restored.clearCommands()
 
 		receiveAll(restored, rateLimitFrame())
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, restored, "@SUB\n$4\nchat\n")
 
 		if channel.State() != StateConnected {

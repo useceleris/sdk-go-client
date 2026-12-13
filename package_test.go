@@ -40,6 +40,7 @@ var exportedSurface = []string{
 	"const StateIdle",
 	"const StateReconnecting",
 	"field ClientOptions.AllowInsecureLoopback",
+	"field ClientOptions.AppID",
 	"field ClientOptions.BaseURL",
 	"field ClientOptions.ConnectTimeout",
 	"field ClientOptions.CredentialProvider",
@@ -266,7 +267,7 @@ func exportedNames(declaration ast.Decl) []string {
 // signing facility, so the check covers what this module imports itself and
 // the module graph.
 func TestNoSigningFacilityIsReachable(t *testing.T) {
-	forbiddenImports := []string{"crypto/hmac", "crypto/sha256", "crypto/sha512", "github.com/useceleris/sdk-go-server"}
+	forbiddenImports := []string{"crypto/hmac", "crypto/sha256", "crypto/sha512", "github.com/useceleris/sdk-go-server/v2"}
 
 	for path, file := range sourceFiles(t) {
 		for _, imported := range file.Imports {

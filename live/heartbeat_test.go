@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // HEARTBEAT-01: the server closes a connection it has heard no ping or pong

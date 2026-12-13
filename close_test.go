@@ -85,13 +85,13 @@ func TestCloseIsBoundedByItsBudget(t *testing.T) {
 			close(closed)
 		}()
 
-		synctest.Sleep(5*time.Second - time.Millisecond)
+		sleepAndWait(5*time.Second - time.Millisecond)
 
 		if channel.State() != StateClosing {
 			t.Fatalf("state %s before the budget", channel.State())
 		}
 
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 		<-closed
 
 		if elapsed := time.Since(start); elapsed != 5*time.Second || channel.State() != StateClosed {

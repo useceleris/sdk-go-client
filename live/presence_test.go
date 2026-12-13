@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 func TestDeliversTypedJoinAndLeaveNotificationsToWatchers(t *testing.T) {
@@ -107,7 +107,8 @@ func TestRejectsAWriteOnlyTokensPresenceQueryAtOnce(t *testing.T) {
 
 	_, err := segment(t, writeOnly, "room").PresenceList(t.Context(), 1, 10)
 
-	serverError, ok := errors.AsType[*celeris.ServerError](err)
+	var serverError *celeris.ServerError
+	ok := errors.As(err, &serverError)
 
 	if !ok || time.Since(started) > 2*time.Second {
 		t.Fatalf("got %v after %v", err, time.Since(started))

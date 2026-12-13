@@ -18,13 +18,13 @@ func expectAttemptAfter(t *testing.T, server *fakeServer, delay time.Duration) *
 	count := server.socketCount()
 
 	if delay > 0 {
-		synctest.Sleep(delay - time.Millisecond)
+		sleepAndWait(delay - time.Millisecond)
 
 		if server.socketCount() != count {
 			t.Fatalf("attempt before %v", delay)
 		}
 
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 	} else {
 		synctest.Wait()
 	}
@@ -62,13 +62,13 @@ func TestReconnectTimeoutBoundsOnlyReconnectAttempts(t *testing.T) {
 			t.Fatalf("%d credential requests, want the first reconnect attempt started", got)
 		}
 
-		synctest.Sleep(3*time.Second - time.Millisecond)
+		sleepAndWait(3*time.Second - time.Millisecond)
 
 		if len(reconnectServer.credentialRequests()) != 2 {
 			t.Fatal("second attempt before the 3s reconnect deadline")
 		}
 
-		synctest.Sleep(time.Millisecond)
+		sleepAndWait(time.Millisecond)
 
 		if len(reconnectServer.credentialRequests()) != 3 {
 			t.Fatal("no second attempt after the 3s reconnect deadline")
@@ -76,7 +76,7 @@ func TestReconnectTimeoutBoundsOnlyReconnectAttempts(t *testing.T) {
 
 		// The remaining eight attempts, 3 s each with zero jitter, exhaust
 		// the retry budget.
-		synctest.Sleep(27 * time.Second)
+		sleepAndWait(27 * time.Second)
 		synctest.Wait()
 
 		if connected.State() != StateFailed {
@@ -112,13 +112,13 @@ func TestReconnectDelaysAreJitteredAndBoundedThenFail(t *testing.T) {
 
 		for _, delay := range delays {
 			before := len(server.credentialRequests())
-			synctest.Sleep(delay*time.Millisecond - time.Millisecond)
+			sleepAndWait(delay*time.Millisecond - time.Millisecond)
 
 			if len(server.credentialRequests()) != before {
 				t.Fatalf("attempt before %vms", delay)
 			}
 
-			synctest.Sleep(time.Millisecond)
+			sleepAndWait(time.Millisecond)
 
 			if len(server.credentialRequests()) != before+1 {
 				t.Fatalf("no attempt after %vms", delay)
@@ -160,16 +160,16 @@ func TestRetryBudgetResetsOnlyAfterSixtySecondsConnected(t *testing.T) {
 		synctest.Wait()
 
 		for _, delay := range []time.Duration{250, 500, 1000} {
-			synctest.Sleep(delay * time.Millisecond)
+			sleepAndWait(delay * time.Millisecond)
 		}
 
 		socket = expectAttemptAfter(t, server, 2000*time.Millisecond)
 
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		socket.drop()
 		socket = expectAttemptAfter(t, server, 2000*time.Millisecond)
 
-		synctest.Sleep(time.Minute)
+		sleepAndWait(time.Minute)
 		socket.drop()
 		expectAttemptAfter(t, server, 250*time.Millisecond)
 
@@ -202,13 +202,13 @@ func TestReconnectRequestsFreshCredentialsWithAGrowingLookback(t *testing.T) {
 		channel, server, socket := connectTestChannel(t)
 		channel.client.random = func() float64 { return 1 }
 		server.set(func(server *fakeServer) { server.failDials = 3 })
-		synctest.Sleep(5 * time.Second)
+		sleepAndWait(5 * time.Second)
 		disconnectedAt := time.Now()
 		socket.drop()
 		synctest.Wait()
-		synctest.Sleep(500 * time.Millisecond)
-		synctest.Sleep(time.Second)
-		synctest.Sleep(2 * time.Second)
+		sleepAndWait(500 * time.Millisecond)
+		sleepAndWait(time.Second)
+		sleepAndWait(2 * time.Second)
 
 		var reconnects []CredentialRequest
 
@@ -335,7 +335,7 @@ func TestRestorationSendsCurrentIntentMessagesThenPresence(t *testing.T) {
 		cancelledMessages.Cancel()
 		cancelledPresence.Cancel()
 		server.set(func(server *fakeServer) { server.blockDials = false })
-		synctest.Sleep(15 * time.Second)
+		sleepAndWait(15 * time.Second)
 
 		if channel.State() != StateConnected {
 			t.Fatalf("state %s", channel.State())
@@ -398,7 +398,7 @@ func TestHandshakeFramesFollowConnectedAndRecovery(t *testing.T) {
 		}
 
 		server.set(func(server *fakeServer) { server.blockDials = false })
-		synctest.Sleep(15 * time.Second)
+		sleepAndWait(15 * time.Second)
 
 		if want := []string{"reconnecting", "connected", "recovery", "notice"}; !slices.Equal(log.all(), want) {
 			t.Fatalf("log %v", log.all())

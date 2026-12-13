@@ -253,7 +253,7 @@ func TestAPublishRefusedForItsSizeIsNotResent(t *testing.T) {
 			errorFrame("MessageSizeLimitError", "Message size limit exceeded; payload size = 3 bytes; size limit = 1 KB", "PUB", bulk("too-big")),
 			rateLimitFrame(),
 		)
-		synctest.Sleep(time.Second)
+		sleepAndWait(time.Second)
 		assertCommands(t, socket, publishFrame("chat", "fits", "ok"))
 
 		reported := errorsSeen.all()
@@ -262,7 +262,8 @@ func TestAPublishRefusedForItsSizeIsNotResent(t *testing.T) {
 			t.Fatalf("errors %v", reported)
 		}
 
-		refused, ok := errors.AsType[*ServerError](reported[0])
+		var refused *ServerError
+		ok := errors.As(reported[0], &refused)
 
 		if !ok || refused.Type != MessageSizeLimitError || refused.SubType != "PUB" || refused.Resource != "too-big" {
 			t.Fatalf("errors %v", reported)

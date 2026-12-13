@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 func TestDeliversBinaryPayloadsWithTheirIDsAndPerConnectionEcho(t *testing.T) {
@@ -141,7 +141,8 @@ func TestReportsAReadOnlyTokensPublishAsPermissionDenied(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	denial, ok := errors.AsType[*celeris.ServerError](nextError(t, readOnly, serverErrorOfType(celeris.PermissionDeniedError), "the PermissionDeniedError frame", 15*time.Second))
+	var denial *celeris.ServerError
+	ok := errors.As(nextError(t, readOnly, serverErrorOfType(celeris.PermissionDeniedError), "the PermissionDeniedError frame", 15*time.Second), &denial)
 
 	if !ok {
 		t.Fatal("not a server error")
@@ -466,7 +467,9 @@ func TestRefusesOverCapPublishesInABurstByMessageIDAndDeliversTheRest(t *testing
 	refused := make(chan *celeris.ServerError, 2)
 
 	publisher.Events().OnError(func(err error) {
-		if serverError, ok := errors.AsType[*celeris.ServerError](err); ok {
+		var serverError *celeris.ServerError
+
+		if errors.As(err, &serverError) {
 			refused <- serverError
 		}
 	})
