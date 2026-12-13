@@ -1,4 +1,4 @@
-module github.com/useceleris/sdk-go-client
+module github.com/useceleris/sdk-go-client/v2
 
 go 1.25.0
 

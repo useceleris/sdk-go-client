@@ -1,6 +1,6 @@
 # Celeris Go client
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/useceleris/sdk-go-client.svg)](https://pkg.go.dev/github.com/useceleris/sdk-go-client)
+[![Go Reference](https://pkg.go.dev/badge/github.com/useceleris/sdk-go-client/v2.svg)](https://pkg.go.dev/github.com/useceleris/sdk-go-client/v2)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 Realtime client for Celeris channels: connection lifecycle with automatic recovery, segment messaging, and presence.
@@ -10,7 +10,7 @@ Realtime client for Celeris channels: connection lifecycle with automatic recove
 ## Install
 
 ```sh
-go get github.com/useceleris/sdk-go-client
+go get github.com/useceleris/sdk-go-client/v2
 ```
 
 Go 1.25 or newer. The package name is `celeris`, and its only dependency is `github.com/coder/websocket`.
@@ -400,7 +400,7 @@ Releases follow semantic versioning. Before v1.0.0, a minor release may change t
 
 ## More documentation
 
-- [Package reference](https://pkg.go.dev/github.com/useceleris/sdk-go-client), with runnable examples
+- [Package reference](https://pkg.go.dev/github.com/useceleris/sdk-go-client/v2), with runnable examples
 - [Go guide](https://useceleris.com/docs/sdks/go) and [Go client API reference](https://useceleris.com/docs/api-reference/go-client)
 - [sdk-go-server](https://github.com/useceleris/sdk-go-server), for signing credentials on your server
 

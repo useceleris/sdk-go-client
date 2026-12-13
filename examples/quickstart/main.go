@@ -21,7 +21,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // fetchCredentials asks your credential endpoint for fresh credentials. It is

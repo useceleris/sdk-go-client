@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // droppingProxy forwards TCP connections to the realtime service. A test can

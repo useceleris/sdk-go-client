@@ -66,7 +66,7 @@ const (
 	// Every generated message id names the SDK that made it (RESEND-01). Go
 	// modules carry no version of their own, so sdkVersion is set to the next
 	// release's tag, without its "v", before that tag is pushed.
-	sdkVersion = "1.1.0"
+	sdkVersion = "2.0.0"
 
 	// Decoder bounds. These limit parsing work and recursion, not message
 	// size; no legitimate server message approaches them.

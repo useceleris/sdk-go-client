@@ -9,7 +9,7 @@ import (
 	"log"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // fetchCredentials stands for a call to your own credential endpoint, which

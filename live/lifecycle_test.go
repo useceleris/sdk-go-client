@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	celeris "github.com/useceleris/sdk-go-client"
+	celeris "github.com/useceleris/sdk-go-client/v2"
 )
 
 // lifecycleSetup is a channel behind a fresh dropping proxy that records its
