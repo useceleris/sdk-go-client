@@ -1,0 +1,149 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer dispatch must not cancel a run that is making the release.
+concurrency:
+  group: go-client-release
+  cancel-in-progress: false
+
+jobs:
+  # The workflow file lives on main so that GitHub can dispatch it. A release
+  # runs only from the reviewed release branch. The version tag is the release.
+  release-version:
+    if: github.ref == 'refs/heads/release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      module: ${{ steps.version.outputs.module }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify the release version
+        id: version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^[[:space:]]*sdkVersion = "\(.*\)"$/\1/p' constants.go)
+          module=$(sed -n 's/^module //p' go.mod)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "sdkVersion in constants.go must be a final version X.Y.Z, not '$version'."
+            exit 1
+          fi
+
+          major=${version%%.*}
+          suffix=""
+          if [[ "$module" =~ /v([0-9]+)$ ]]; then
+            suffix=${BASH_REMATCH[1]}
+          fi
+
+          if (( major >= 2 )) && [[ "$suffix" != "$major" ]]; then
+            echo "Version $version needs the module path to end in /v$major, not $module."
+            exit 1
+          fi
+
+          if (( major < 2 )) && [[ -n "$suffix" ]]; then
+            echo "Version $version needs a module path without a /v suffix, not $module."
+            exit 1
+          fi
+
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null || status=$?
+          if [[ "$status" -eq 0 ]]; then
+            echo "Tag v$version exists. A Go version cannot be released twice; set a new sdkVersion."
+            exit 1
+          elif [[ "$status" -ne 2 ]]; then
+            exit "$status"
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "module=$module" >> "$GITHUB_OUTPUT"
+
+  # The same gates as ci.yml: the whole check on the newest Go, vet and the unit
+  # suites on the older Go versions that the module supports, and the fuzz run.
+  check:
+    if: github.ref == 'refs/heads/release'
+    needs: release-version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+      - run: go version
+      - run: make check
+
+  floor:
+    if: github.ref == 'refs/heads/release'
+    needs: release-version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ["1.25.x", "1.26.x"]
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+          check-latest: true
+      - run: go version
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+
+  fuzz:
+    if: github.ref == 'refs/heads/release'
+    needs: release-version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+      - run: go test -run '^$' -fuzz FuzzDecode -fuzztime 30s .
+
+  publish:
+    if: github.ref == 'refs/heads/release'
+    needs: [release-version, check, floor, fuzz]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # A required reviewer on the release environment approves the tag.
+    environment:
+      name: release
+      url: https://pkg.go.dev/${{ needs.release-version.outputs.module }}@v${{ needs.release-version.outputs.version }}
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.release-version.outputs.version }}
+      MODULE: ${{ needs.release-version.outputs.module }}
+    steps:
+      - name: Tag the release commit and make the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+      # The Go module proxy and pkg.go.dev learn of a new tag when someone asks
+      # for it. The proxy can need a short time to see the tag.
+      - name: Ask the Go module proxy for the new version
+        working-directory: ${{ runner.temp }}
+        env:
+          GOPROXY: https://proxy.golang.org
+          GOWORK: "off"
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            go list -m "$MODULE@v$VERSION" && exit 0
+            sleep 20
+          done
+
+          echo "The release v$VERSION exists, but the proxy did not serve it yet. Run: GOPROXY=https://proxy.golang.org go list -m $MODULE@v$VERSION"
+          exit 1
