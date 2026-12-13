@@ -4,8 +4,7 @@ A Go module has no registry upload. The version tag is the release. The **Releas
 
 ## One-time setup
 
-- A protected `release` branch. It holds the reviewed source of each release.
-- A `release` environment with a required reviewer. The workflow selects this name, so do not change it.
+Make a `release` environment with a required reviewer. The workflow selects this name, so do not change it.
 
 ## Prepare a release
 
@@ -13,11 +12,11 @@ A Go module has no registry upload. The version tag is the release. The **Releas
 2. Make a `release-prep/x.y.z` branch from `main`.
 3. Set `sdkVersion` in `constants.go` to the final `x.y.z`, three numbers without a suffix.
 4. For a new major version 2 or higher, the module path in `go.mod` must end in `/vN`, and every import must use that path. The workflow stops if the path and the version do not agree.
-5. Open a pull request from `release-prep/x.y.z` into `release`. Merge it after review.
+5. Open a pull request from `release-prep/x.y.z` into `main`. Merge it after review.
 
 ## Release
 
-1. In GitHub Actions, open **Release**. Click **Run workflow** and select the `release` branch. On any other branch, the workflow skips all jobs.
+1. In GitHub Actions, open **Release**. Click **Run workflow** and select the `main` branch. On any other branch, the workflow skips all jobs.
 2. The workflow:
    - checks the version, the module path, and that the tag does not exist;
    - runs `make check` on Go 1.27, vet and the unit suites on Go 1.25 and 1.26, and the fuzz run.
