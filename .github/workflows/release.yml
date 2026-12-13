@@ -12,10 +12,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The workflow file lives on main so that GitHub can dispatch it. A release
-  # runs only from the reviewed release branch. The version tag is the release.
+  # A maintainer starts this workflow manually, from main only. The version
+  # tag is the release.
   release-version:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -65,7 +65,7 @@ jobs:
   # The same gates as ci.yml: the whole check on the newest Go, vet and the unit
   # suites on the older Go versions that the module supports, and the fuzz run.
   check:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     needs: release-version
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -81,7 +81,7 @@ jobs:
       - run: make check
 
   floor:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     needs: release-version
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -102,7 +102,7 @@ jobs:
       - run: go test -race -count=1 ./...
 
   fuzz:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     needs: release-version
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -114,7 +114,7 @@ jobs:
       - run: go test -run '^$' -fuzz FuzzDecode -fuzztime 30s .
 
   publish:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     needs: [release-version, check, floor, fuzz]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
